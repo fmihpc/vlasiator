@@ -46,12 +46,10 @@ if [[ ! -f "$target" ]]; then
    exit 1
 fi
 
-# Create a backup
-cp "$target" "$target.bak"
-
 # Use awk to replace content between #define DEFINITIONS_HERE / END markers
-# Generate new content in a temp file
-tmpfile=$(mktemp)
+# Generate new content in a temp file next to the target, so that the mv below is an atomic rename:
+# parallel makes each run this script, and must never see a partial file.
+tmpfile=$(mktemp "$target.XXXXXX")
 
 awk -v defs="$definitions" '
    BEGIN { split(defs, arr, "\n") }
@@ -74,7 +72,7 @@ awk -v defs="$definitions" '
       skip = 0
    }
    !skip
-' "$target.bak" > "$tmpfile"
+' "$target" > "$tmpfile" || { rm -f "$tmpfile"; echo "[ERROR] Could not update $target."; exit 1; }
 
 # Only overwrite if the content actually changed
 if ! cmp -s "$tmpfile" "$target"; then
@@ -83,5 +81,3 @@ if ! cmp -s "$tmpfile" "$target"; then
 else
    rm "$tmpfile"
 fi
-
-rm "$target.bak"
