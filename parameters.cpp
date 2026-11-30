@@ -1,4 +1,4 @@
-/*S
+/*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
  * Copyright 2017-2026 University of Helsinki
