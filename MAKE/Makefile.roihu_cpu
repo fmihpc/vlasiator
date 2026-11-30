@@ -77,7 +77,7 @@ INC_PROFILE = -I$(LIBRARY_PREFIX)/include
 LIB_PROFILE = -L$(LIBRARY_PREFIX)/lib -lphiprof -Wl,-rpath=$(LIBRARY_PREFIX)/lib
 
 INC_VLSV = -I$(LIBRARY_PREFIX)/include
-LIB_VLSV = -L$(LIBRARY_PREFIX)/vlsv -lvlsv -Wl,-rpath=$(LIBRARY_PREFIX)lib
+LIB_VLSV = -L$(LIBRARY_PREFIX)/lib -lvlsv
 
 INC_ZOLTAN = -I$(LIBRARY_PREFIX)/include
 LIB_ZOLTAN = -L$(LIBRARY_PREFIX)/lib64 -lzoltan -Wl,-rpath=$(LIBRARY_PREFIX)/lib64
