@@ -3,7 +3,7 @@
  * Copyright 2010-2024 Finnish Meteorological Institute, University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
