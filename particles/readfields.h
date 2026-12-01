@@ -2,13 +2,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2014-2024 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -16,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include "vlsv_reader.h"
@@ -219,23 +219,20 @@ std::vector<double> readFsGridData(Reader& r, std::string& name, unsigned int nu
    // |            |                |
    // +------------+----------------+
 
-   std::array<int,3> fileDecomposition;
-   FsGridTools::computeDomainDecomposition(size, numWritingRanks, fileDecomposition);
-   //computeFsGridDecomposition(size, numWritingRanks, fileDecomposition);
-
+   const std::array<int, 3> fileDecomposition = fsgrid::computeDomainDecomposition(size, numWritingRanks);
 
    // Iterate through tasks and find their overlap with our domain.
    size_t fileOffset = 0;
    for(int task = 0; task < numWritingRanks; task++) {
       std::array<int,3> overlapStart,overlapEnd,overlapSize;
 
-      overlapStart[0] = FsGridTools::calcLocalStart(size[0], fileDecomposition[0], task/fileDecomposition[2]/fileDecomposition[1]);
-      overlapStart[1] = FsGridTools::calcLocalStart(size[1], fileDecomposition[1], (task/fileDecomposition[2])%fileDecomposition[1]);
-      overlapStart[2] = FsGridTools::calcLocalStart(size[2], fileDecomposition[2], task%fileDecomposition[2]);
+      overlapStart[0] = fsgrid::calcLocalStart(size[0], fileDecomposition[0], task/fileDecomposition[2]/fileDecomposition[1]);
+      overlapStart[1] = fsgrid::calcLocalStart(size[1], fileDecomposition[1], (task/fileDecomposition[2])%fileDecomposition[1]);
+      overlapStart[2] = fsgrid::calcLocalStart(size[2], fileDecomposition[2], task%fileDecomposition[2]);
 
-      overlapSize[0] = FsGridTools::calcLocalSize(size[0], fileDecomposition[0], task/fileDecomposition[2]/fileDecomposition[1]);
-      overlapSize[1] = FsGridTools::calcLocalSize(size[1], fileDecomposition[1], (task/fileDecomposition[2])%fileDecomposition[1]);
-      overlapSize[2] = FsGridTools::calcLocalSize(size[2], fileDecomposition[2], task%fileDecomposition[2]);
+      overlapSize[0] = fsgrid::calcLocalSize(size[0], fileDecomposition[0], task/fileDecomposition[2]/fileDecomposition[1]);
+      overlapSize[1] = fsgrid::calcLocalSize(size[1], fileDecomposition[1], (task/fileDecomposition[2])%fileDecomposition[1]);
+      overlapSize[2] = fsgrid::calcLocalSize(size[2], fileDecomposition[2], task%fileDecomposition[2]);
 
       overlapEnd[0] = overlapStart[0]+overlapSize[0];
       overlapEnd[1] = overlapStart[1]+overlapSize[1];

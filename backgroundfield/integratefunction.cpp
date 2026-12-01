@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2021 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 /*
 Background magnetic field class of Vlasiator.
@@ -38,7 +38,7 @@ double lineAverage(
    const T3DFunction& f1,
    coordinate line,
    double accuracy,
-   const double r1[3],
+   const std::array<double, 3>& r1,
    double L
 ) {
    using namespace std::placeholders;
@@ -47,7 +47,7 @@ double lineAverage(
    const double acc = accuracy*L;
    const double a = r1[line];
    const double b = r1[line] + L;
-   
+
    switch (line) {
       case X:
       {
@@ -77,9 +77,10 @@ double lineAverage(
 
 
 double surfaceAverage(
-   const T3DFunction& f1, 
-   coordinate face, double accuracy,
-   const double r1[3],
+   const T3DFunction& f1,
+   coordinate face,
+   double accuracy,
+   const std::array<double, 3>& r1,
    double L1,
    double L2
 ) {
@@ -97,7 +98,7 @@ double surfaceAverage(
       case Y:
       {
          T2DFunction f = std::bind(f1,std::placeholders::_1,r1[1],std::placeholders::_2);
-         value = Romberg(f, r1[0],r1[0]+L1, r1[2],r1[2]+L2, acc)*norm; 
+         value = Romberg(f, r1[0],r1[0]+L1, r1[2],r1[2]+L2, acc)*norm;
       }
       break;
       case Z:
@@ -118,8 +119,8 @@ double surfaceAverage(
 double volumeAverage(
    const T3DFunction& f1,
    double accuracy,
-   const double r1[3],
-   const double r2[3]
+   const std::array<double, 3>& r1,
+   const std::array<double, 3>& r2
 ) {
    double value;
    const double acc = accuracy*(r2[0]-r1[0])*(r2[1]-r1[1])*(r2[2]-r1[2]);

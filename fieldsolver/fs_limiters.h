@@ -3,11 +3,11 @@
  * Copyright 2010-2016 Finnish Meteorological Institute
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +15,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 /*! \file fs_limiters.h
@@ -73,35 +72,17 @@ template<typename T> inline T superbee(const T& left,const T& cent,const T& righ
 }
 
 template<typename T> inline T vanLeer(const T& left,const T& cent,const T& right) {
-   const T EPSILON = std::numeric_limits<T>::min();
-   const T ZERO    = 0.0;
-   const T TWO     = 2.0;
+   static constexpr T EPSILON = std::numeric_limits<T>::min();
+   static constexpr T ZERO = 0.0;
+   static constexpr T TWO = 2.0;
 
-   const T numerator = std::max((right-cent)*(cent-left),ZERO);
-   const T denumerator = right-left ;
-   if(fabs(denumerator) < EPSILON)
-      return ZERO;
-   else
-     return TWO * numerator / denumerator;
-   
-   //return TWO*std::max((right-cent)*(cent-left),ZERO)/(right-left+EPSILON);
-
-   //const T denumerator = (right-left) + EPSILON;
-   //const T rvalue = TWO*std::max((right-cent)*(cent-left),ZERO) / denumerator;
-   /*
-   if (rvalue > 1e10) {
-      std::cerr << "ERROR vanLeer rvalue too large " << std::max((right-cent)*(cent-left),ZERO) << '\t' << denumerator << std::endl;
-      std::cerr << "\t input values are " << left << '\t' << cent << '\t' << right << std::endl;
-      std::cerr << "\t numerator   " << TWO*std::max((right-cent)*(cent-left),ZERO) << std::endl;
-      std::cerr << "\t denumerator " << denumerator << std::endl;
-   }
-   //return TWO*std::max((right-cent)*(cent-left),ZERO) / denumerator;
-    */
+   const T numerator = std::max((right - cent) * (cent - left), ZERO);
+   const T denumerator = right - left;
+   return fabs(denumerator) < EPSILON ? ZERO : TWO * numerator / denumerator;
 }
 
-
 template<typename T> inline T limiter(const T& left,const T& cent,const T& rght) {
-   return vanLeer(left,cent,rght);
+   return vanLeer(left, cent, rght);
 }
 
 /*! Select the limiter to be used in the field solver. */

@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2017 University of Helsinki
+ * Copyright 2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef DISPERSION_H
@@ -45,24 +46,24 @@ namespace projects {
     public:
       Dispersion();
       virtual ~Dispersion();
-      
+
       virtual bool initialize(void) override;
-      static void addParameters(void);
+      virtual void addParameters(void) override;
       virtual void getParameters(void) override;
       virtual void setProjectBField(
-         FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-         FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-         FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid
+         fsgrids::perbspan perb, fsgrids::bgbspan bgb,
+         fsgrids::technicalspan technical, FieldSolverGrid& fsgrid
       ) override;
       virtual void hook(
          cuint& stage,
-         const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
-         FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid
+         const dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+         fsgrids::perbspan perb, fsgrids::technicalspan technical, FieldSolverGrid& fsgrid
       ) const override;
-      virtual Realf fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                  const uint popID,
-                                  const uint nRequested) const override;
-      virtual void calcCellParameters(spatial_cell::SpatialCell* cell,creal& t) override;
+      virtual Realf fillPhaseSpace(
+         spatial_cell::SpatialCell* cell, const uint popID,
+         const uint nRequested
+      ) const override;
+      virtual void calcCellParameters(spatial_cell::SpatialCell* cell, creal& t) override;
 
       Real B0;
       Real magXPertAbsAmp;
@@ -72,8 +73,9 @@ namespace projects {
       Real angleXZ;
       Real maxwCutoff;
       std::vector<DispersionSpeciesParameters> speciesParams;
+      std::vector<DispersionSpeciesParameters*> speciesParamsRead;
       uint seed;
-      
+
       static Real rndRho, rndVel[3];
       #pragma omp threadprivate(rndRho,rndVel)
    } ; // class Dispersion

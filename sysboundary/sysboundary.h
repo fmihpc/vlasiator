@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef SYSBOUNDARY_H
@@ -57,9 +57,10 @@ class SysBoundary {
    ~SysBoundary();
 
    void addParameters();
+   void addSysBoundaryParameters();
    void getParameters();
 
-   void addSysBoundary(
+   void initSysBoundary(
                        SBC::SysBoundaryCondition* sbc,
                        Project& project,
                        creal& t
@@ -71,19 +72,15 @@ class SysBoundary {
    bool existSysBoundary(std::string name);
    void checkRefinement(dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid);
    void classifyCells(dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
-                     FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid);
-   void applyInitialState(
-                          dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
-                          FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-                          FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-                          FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& BgBGrid,
-                          Project& project
-                         );
-   void updateState(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry> &mpiGrid,
-                    FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-                    FsGrid<std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> &perBGrid,
-                    FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& BgBGrid,
-                    creal t);
+                     fsgrids::technicalspan technical, FieldSolverGrid &fsgrid);
+   void applyInitialState(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                          fsgrids::technicalspan technical, FieldSolverGrid &fsgrid,
+                          fsgrids::perbspan perb,
+                          fsgrids::bgbspan bgb, Project& project);
+   void updateState(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                    fsgrids::technicalspan technical, FieldSolverGrid &fsgrid,
+                    fsgrids::perbspan perb,
+                    fsgrids::bgbspan bgb, creal t);
    void applySysBoundaryVlasovConditions(dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid, creal& t, const bool calculate_V_moments);
    void setupL2OutflowAtRestart(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid);
 
@@ -111,7 +108,7 @@ class SysBoundary {
       bool anyDynamic;
 
       /*! Array of bool telling whether the system is periodic in any direction. */
-      bool periodic[3];
+      std::array<bool, 3> periodic;
 };
 
 bool precedenceSort(const SBC::SysBoundaryCondition* first,

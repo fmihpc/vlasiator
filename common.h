@@ -1,13 +1,15 @@
-/* 
+/*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2017-2025 University of Helsinki
+ * Copyright 2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
 
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
 
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef COMMON_H
@@ -26,6 +27,7 @@
 #include <limits>
 #include <string>
 #include <vector>
+#include <span>
 #include "definitions.h"
 
 // Include architecture specific definitions
@@ -263,20 +265,6 @@ namespace vderivatives {
    };
 }
 
-// FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-// FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBDt2Grid,
-// FsGrid< std::array<Real, fsgrids::efield::N_EFIELD>, FS_STENCIL_WIDTH> & EGrid,
-// FsGrid< std::array<Real, fsgrids::efield::N_EFIELD>, FS_STENCIL_WIDTH> & EDt2Grid,
-// FsGrid< std::array<Real, fsgrids::ehall::N_EHALL>, FS_STENCIL_WIDTH> & EHallGrid,
-// FsGrid< std::array<Real, fsgrids::egradpe::N_EGRADPE>, FS_STENCIL_WIDTH> & EGradPeGrid,
-// FsGrid< std::array<Real, fsgrids::moments::N_MOMENTS>, FS_STENCIL_WIDTH> & momentsGrid,
-// FsGrid< std::array<Real, fsgrids::moments::N_MOMENTS>, FS_STENCIL_WIDTH> & momentsDt2Grid,
-// FsGrid< std::array<Real, fsgrids::dperb::N_DPERB>, FS_STENCIL_WIDTH> & dPerBGrid,
-// FsGrid< std::array<Real, fsgrids::dmoments::N_DMOMENTS>, FS_STENCIL_WIDTH> & dMomentsGrid,
-// FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-// FsGrid< std::array<Real, fsgrids::volfields::N_VOL>, FS_STENCIL_WIDTH> & volGrid,
-// FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-
 /*! Namespace containing enums and structs for the various field solver grid instances
  *
  * Note that in some of these, the order of members differs from the cell
@@ -443,6 +431,27 @@ namespace fsgrids {
       uint SOLVE;           /*!< Bit mask to determine whether a given cell should solve E or B components. */
       int refLevel;         /*!<AMR Refinement Level*/
    };
+
+   typedef std::span<std::array<Real, fsgrids::bfield::N_BFIELD>> perbspan;
+   typedef std::span<const std::array<Real, fsgrids::bfield::N_BFIELD>> constperbspan;
+   typedef std::span<std::array<Real, fsgrids::efield::N_EFIELD>> efieldspan;
+   typedef std::span<const std::array<Real, fsgrids::efield::N_EFIELD>> constefieldspan;
+   typedef std::span<std::array<Real, fsgrids::ehall::N_EHALL>> ehallspan;
+   typedef std::span<const std::array<Real, fsgrids::ehall::N_EHALL>> constehallspan;
+   typedef std::span<std::array<Real, fsgrids::egradpe::N_EGRADPE>> egradpespan;
+   typedef std::span<const std::array<Real, fsgrids::egradpe::N_EGRADPE>> constegradpespan;
+   typedef std::span<std::array<Real, fsgrids::dperb::N_DPERB>> dperbspan;
+   typedef std::span<const std::array<Real, fsgrids::dperb::N_DPERB>> constdperbspan;
+   typedef std::span<std::array<Real, bgbfield::N_BGB>> bgbspan;
+   typedef std::span<const std::array<Real, bgbfield::N_BGB>> constbgbspan;
+   typedef std::span<std::array<Real, fsgrids::moments::N_MOMENTS>> momentsspan;
+   typedef std::span<const std::array<Real, fsgrids::moments::N_MOMENTS>> constmomentsspan;
+   typedef std::span<std::array<Real, fsgrids::dmoments::N_DMOMENTS>> dmomentsspan;
+   typedef std::span<const std::array<Real, fsgrids::dmoments::N_DMOMENTS>> constdmomentsspan;
+   typedef std::span<std::array<Real, fsgrids::volfields::N_VOL>> volspan;
+   typedef std::span<const std::array<Real, fsgrids::volfields::N_VOL>> constvolspan;
+   typedef std::span<technical> technicalspan;
+   typedef std::span<const technical> consttechnicalspan;
 
 }
 

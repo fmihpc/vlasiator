@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2021 Finnish Meteorological Institute
+ * Copyright 2018-2025 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef CPU_FACE_ESTIMATES_H
@@ -212,7 +212,7 @@ inline void compute_h3_left_face_derivative(const Vec * const values, uint k, Ve
   2) Makes face values bounded
   3) Makes sure face slopes are consistent with PLM slope
 */
-inline void compute_filtered_face_values_derivatives(const Vec * const values, uint k, face_estimate_order order, Vec &fv_l, Vec &fv_r, Vec &fd_l, Vec &fd_r, const Realf threshold)
+inline void compute_filtered_face_values_derivatives(const Vec * const values,const uint k,const face_estimate_order order, Vec &fv_l, Vec &fv_r, Vec &fd_l, Vec &fd_r, const Realf threshold)
 {
    switch(order)
    {
@@ -275,7 +275,7 @@ inline void compute_filtered_face_values_derivatives(const Vec * const values, u
   2) Makes face values bounded
   3) Makes sure face slopes are consistent with PLM slope
 */
-inline void compute_filtered_face_values(const Vec * const values, uint k, face_estimate_order order, Vec &fv_l, Vec &fv_r, const Realf threshold)
+inline void compute_filtered_face_values(const Vec * const values,const uint k,const face_estimate_order order, Vec &fv_l, Vec &fv_r, const Realf threshold)
 {
    switch(order)
    {
@@ -324,7 +324,7 @@ inline void compute_filtered_face_values(const Vec * const values, uint k, face_
 
 
 
-inline void compute_filtered_face_values_nonuniform(const Realf * const dv, const Vec * const values, uint k, face_estimate_order order, Vec &fv_l, Vec &fv_r, const Realf threshold){
+inline void compute_filtered_face_values_nonuniform(const Realf * const dv, const Vec * const values,const uint k,const face_estimate_order order, Vec &fv_l, Vec &fv_r, const Realf threshold){
    switch(order){
       case h4:
          compute_h4_left_face_value_nonuniform(dv, values, k, fv_l);
@@ -377,7 +377,7 @@ inline void compute_filtered_face_values_nonuniform(const Realf * const dv, cons
    }
 }
 
-inline Vec get_D2aLim(const Realf * h, const Vec * values, uint k, const Vec C, Vec & fv) {
+inline Vec get_D2aLim(const Realf * h, const Vec * values,const uint k, const Vec C,const Vec & fv) {
 
    // Colella & Sekora, eq. 18
    Vec invh2 = 1.0 / (h[k] * h[k]);
@@ -394,7 +394,7 @@ inline Vec get_D2aLim(const Realf * h, const Vec * values, uint k, const Vec C, 
    return d2aLim;
 }
 
-inline void constrain_face_values(const Realf * h,const Vec * values,uint k,Vec & fv_l, Vec & fv_r) {
+inline void constrain_face_values(const Realf * h,const Vec * values,const uint k,Vec & fv_l, Vec & fv_r) {
 
    const Vec C = 1.25;
    Vec invh2 = 1.0 / (h[k] * h[k]);
@@ -434,7 +434,7 @@ inline void constrain_face_values(const Realf * h,const Vec * values,uint k,Vec 
 
 }
 
-inline void compute_filtered_face_values_nonuniform_conserving(const Realf * const dv, const Vec * const values,uint k, face_estimate_order order, Vec &fv_l, Vec &fv_r, const Realf threshold){
+inline void compute_filtered_face_values_nonuniform_conserving(const Realf * const dv, const Vec * const values,const uint k,const face_estimate_order order, Vec &fv_l, Vec &fv_r, const Realf threshold){
    switch(order){
       case h4:
          compute_h4_left_face_value_nonuniform(dv, values, k, fv_l);

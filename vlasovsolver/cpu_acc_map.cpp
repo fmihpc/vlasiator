@@ -2,13 +2,14 @@
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
  * 2017 CSC - IT center for Science
+ * Copyright 2019-2026 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -16,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <cmath>
@@ -514,7 +514,7 @@ bool map_1d(SpatialCell* spatial_cell,
             //identiacal for each set of intersections
             int minGkIndex=0, maxGkIndex=0; // 0 for compiler
             {
-               Real maxV = std::numeric_limits<Real>::min();
+               Real maxV = std::numeric_limits<Real>::lowest();
                Real minV = std::numeric_limits<Real>::max();
                for(int i = 0; i < VECL; i++) {
                   if ( lagrangian_v_r[i] > maxV) {
@@ -568,11 +568,27 @@ bool map_1d(SpatialCell* spatial_cell,
                int minGk = std::max(int(lagrangian_gk_l[minGkIndex]), int(columnMinBlockK[columnIndex] * WID));
                int maxGk = std::min(int(lagrangian_gk_r[maxGkIndex]), int((columnMaxBlockK[columnIndex] + 1) * WID - 1));
 
+               // Start the running integral at the image of target cell minGk's lower boundary, not at v_l:
+               // where minGk was raised to the column's first target cell (the lower velocity-space wall),
+               // the part of the source cell that maps below the mesh is then not deposited, like the part
+               // that maps above the upper wall. Elsewhere that boundary is at or below v_l, so this is zero.
+               {
+                  const Vec v_norm_l = (  min(  max( minGk * intersection_dk + intersection_min, v_l), v_r) - v_l) * i_dv;
+                  #ifdef ACC_SEMILAG_PLM
+                  target_density_r = v_norm_l * ( a[0] + v_norm_l * a[1] );
+                  #endif
+                  #ifdef ACC_SEMILAG_PPM
+                  target_density_r = v_norm_l * ( a[0] + v_norm_l * ( a[1] + v_norm_l * a[2] ) );
+                  #endif
+                  #ifdef ACC_SEMILAG_PQM
+                  target_density_r = v_norm_l * ( a[0] + v_norm_l * ( a[1] + v_norm_l * ( a[2] + v_norm_l * ( a[3] + v_norm_l * a[4] ) ) ) );
+                  #endif
+               }
+
                for(int gk = minGk; gk <= maxGk; gk++){
                   const int blockK = gk/WID;
                   const int gk_mod_WID = (gk - blockK * WID);
 
-                  
                   //cell indices in the target block  (TODO: to be replaced by
                   //compile time generated scatter write operation)
                   const Veci target_cell(target_cell_index_common + gk_mod_WID * cell_indices_to_id[2]);

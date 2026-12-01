@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
- * Copyright 2010-2025 Finnish Meteorological Institute and University of Helsinki
+ * Copyright 2010-2025 Finnish Meteorological Institute
+ * Copyright 2010-2026 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <stdio.h>
@@ -42,6 +42,7 @@
 int gpuMultiProcessorCount = 0;
 int blocksPerMP = 0;
 int threadsPerMP = 0;
+int maxCellsPerIteration = 65535;
 
 extern Logger logFile;
 int myDevice;
@@ -190,6 +191,8 @@ __host__ void gpu_init_device() {
    CREATE_SUBPOINTERS(gpuMemoryManager, host_returnReal, maxNThreads);
    CREATE_SUBPOINTERS(gpuMemoryManager, host_returnRealf, maxNThreads);
    CREATE_SUBPOINTERS(gpuMemoryManager, host_returnLID, maxNThreads);
+   CREATE_SUBPOINTERS(gpuMemoryManager, gpuInitBuffer, maxNThreads);
+   CREATE_SUBPOINTERS(gpuMemoryManager, gpuInitBlocks, maxNThreads);
 
 
    int *leastPriority = new int; // likely 0
@@ -258,6 +261,32 @@ __host__ uint gpu_getAllocationCount() {
    return allocationCount;
 }
 
+std::size_t get_preloaded_pool_size() {
+   const char* preload = std::getenv("LD_PRELOAD");
+   if (!preload){
+      return 0;
+   }
+
+   std::string preloadString(preload);
+   std::size_t position = preloadString.find("libmpipancake.so");
+   if (position == std::string::npos){
+      return 0;
+   }
+
+   void* handle = dlopen(preloadString.c_str(), RTLD_NOW | RTLD_NOLOAD);
+   if (!handle){
+      return 0;
+   }
+
+   using get_pool_size_function = std::size_t(*)();
+   auto poolSizeFunction = reinterpret_cast<get_pool_size_function>(dlsym(handle, "get_pool_size"));
+   if (!poolSizeFunction){
+      return 0;
+   }
+
+   return poolSizeFunction();
+}
+
 /*
    Memory reporting function
 */
@@ -268,7 +297,7 @@ int gpu_reportMemory(const size_t local_cells_capacity, const size_t ghost_cells
    */
    uint maxNThreads = gpu_getMaxThreads();
 
-   size_t miniBuffers = 
+   size_t miniBuffers =
       sizeof(std::array<vmesh::MeshParameters,MAX_VMESH_PARAMETERS_COUNT>) // velocityMeshes_upload
       + sizeof(vmesh::MeshWrapper); // MWdev
    // DT reduction buffers are deallocated every step (GPUTODO, make persistent)
@@ -295,12 +324,13 @@ int gpu_reportMemory(const size_t local_cells_capacity, const size_t ghost_cells
    // Remote neighbor contribution buffers are in unified memory but deallocated after each use
 
    size_t memoryManagerCapacity = gpuMemoryManager.totalGpuAllocation();
+   size_t pancakeCapacity = get_preloaded_pool_size();
 
    size_t free_byte ;
    size_t total_byte ;
    CHK_ERR( gpuMemGetInfo( &free_byte, &total_byte) );
    size_t used_mb = (total_byte-free_byte)/(1024*1024);
-   size_t sum_mb = (miniBuffers+batchBuffers+vlasovBuffers+accBuffers+transBuffers+local_cells_capacity+ghost_cells_capacity+memoryManagerCapacity)/(1024*1024);
+   size_t sum_mb = (miniBuffers+batchBuffers+vlasovBuffers+accBuffers+transBuffers+local_cells_capacity+ghost_cells_capacity+memoryManagerCapacity+pancakeCapacity)/(1024*1024);
    size_t local_req_mb = local_cells_size/(1024*1024);
    size_t ghost_req_mb = ghost_cells_size/(1024*1024);
 
@@ -315,6 +345,7 @@ int gpu_reportMemory(const size_t local_cells_capacity, const size_t ghost_cells
       logFile<<"     Local cells:           "<<local_cells_capacity/(1024*1024)<<" Mbytes"<<std::endl;
       logFile<<"     Ghost cells:           "<<ghost_cells_capacity/(1024*1024)<<" Mbytes"<<std::endl;
       logFile<<"     Memory manager:        "<<memoryManagerCapacity/(1024*1024)<<" Mbytes"<<std::endl;
+      logFile<<"     MPI Pancake:           "<<pancakeCapacity/(1024*1024)<<" Mbytes"<<std::endl;
       if (local_req_mb || ghost_req_mb) {
          logFile<<"     Local cells required:  "<<local_req_mb<<" Mbytes"<<std::endl;
          logFile<<"     Ghost cells required:  "<<ghost_req_mb<<" Mbytes"<<std::endl;
@@ -335,7 +366,7 @@ __host__ void gpu_vlasov_allocate(
    ) {
    // Always prepare for at least VLASOV_BUFFER_MINBLOCKS blocks
    const uint maxBlocksPerCell = max(VLASOV_BUFFER_MINBLOCKS, maxBlockCount);
-   
+
    CREATE_UNIQUE_POINTER(gpuMemoryManager, host_blockDataOrdered);
    CREATE_UNIQUE_POINTER(gpuMemoryManager, dev_blockDataOrdered);
    ALLOCATE_GPU(gpuMemoryManager, dev_blockDataOrdered, allocationCount*sizeof(Realf*));
@@ -359,7 +390,7 @@ __host__ void gpu_calculateProbeAllocation(
    ) {
    // Always prepare for at least VLASOV_BUFFER_MINBLOCKS blocks
    const uint maxBlocksPerCell = max(VLASOV_BUFFER_MINBLOCKS, maxBlockCount);
-   
+
    // Evaluate required size for acceleration probe cube (based on largest population)
    for (uint popID=0; popID<getObjectWrapper().particleSpecies.size(); ++popID) {
       const uint c0 = (*vmesh::getMeshWrapper()->velocityMeshes)[popID].gridLength[0];
@@ -568,8 +599,9 @@ __host__ void gpu_acc_allocate_perthread(
    //value is nonzero, in which case it is the column allocation count
    uint columnSetAllocationCount
    ) {
+   const bool exactCounts = (columnSetAllocationCount != 0);
    uint columnAllocationCount;
-   if (columnSetAllocationCount==0) {
+   if (!exactCounts) {
       /*
         Estimate column count from maxblockcount, non-critical if ends up being too small.
         This makes a rough guess that we have a cubic velocity space domain, and thus one edge
@@ -589,9 +621,14 @@ __host__ void gpu_acc_allocate_perthread(
 
    // columndata contains several splitvectors. columnData is host/device, but splitvector contents are unified.
    gpuStream_t stream = gpu_getStream();
-   // Reallocate if necessary
-   if ( (columnAllocationCount > host_columnOffsetData[allocID].capacityCols()) ||
-        (columnSetAllocationCount > host_columnOffsetData[allocID].capacityColSets()) ) {
+   if (exactCounts) {
+      // scan_probe skipped device_setSizes for this cell, and the column extent and acceleration
+      // kernels take the set count from setColumnOffsets.size(): padded sizes make them run stale sets.
+      host_columnOffsetData[allocID].setCapacities(columnAllocationCount*BLOCK_ALLOCATION_PADDING, columnSetAllocationCount*BLOCK_ALLOCATION_PADDING);
+      host_columnOffsetData[allocID].setSizes(columnAllocationCount, columnSetAllocationCount);
+      CHK_ERR( gpuMemcpyAsync(GET_POINTER(gpuMemoryManager, ColumnOffsets, dev_columnOffsetData)+allocID, host_columnOffsetData+allocID, sizeof(ColumnOffsets), gpuMemcpyHostToDevice, stream));
+   } else if ( (columnAllocationCount > host_columnOffsetData[allocID].capacityCols()) ||
+               (columnSetAllocationCount > host_columnOffsetData[allocID].capacityColSets()) ) {
       // Also set size to match input
       host_columnOffsetData[allocID].setSizes(columnAllocationCount*BLOCK_ALLOCATION_PADDING, columnSetAllocationCount*BLOCK_ALLOCATION_PADDING);
       CHK_ERR( gpuMemcpyAsync(GET_POINTER(gpuMemoryManager, ColumnOffsets, dev_columnOffsetData)+allocID, host_columnOffsetData+allocID, sizeof(ColumnOffsets), gpuMemcpyHostToDevice, stream));
@@ -620,7 +657,7 @@ __host__ void gpu_trans_allocate(
          // New allocation
          void *buf0 = malloc(sizeof(Hashinator::Hashmap<vmesh::GlobalID,vmesh::LocalID>));
          unionOfBlocksSet = ::new (buf0) Hashinator::Hashmap<vmesh::GlobalID,vmesh::LocalID>(HashmapReqSize);
-         dev_unionOfBlocksSet = unionOfBlocksSet->upload<true>(stream); // <true> == optimize to GPU
+         dev_unionOfBlocksSet = unionOfBlocksSet->upload<false>(stream); // <true> == optimize to GPU
          gpu_allocated_largestVmeshSizePower = HashmapReqSize;
       } else {
          // Ensure allocation
@@ -628,7 +665,7 @@ __host__ void gpu_trans_allocate(
             ::delete unionOfBlocksSet;
             void *buf0 = malloc(sizeof(Hashinator::Hashmap<vmesh::GlobalID,vmesh::LocalID>));
             unionOfBlocksSet = ::new (buf0) Hashinator::Hashmap<vmesh::GlobalID,vmesh::LocalID>(HashmapReqSize);
-            dev_unionOfBlocksSet = unionOfBlocksSet->upload<true>(stream); // <true> == optimize to GPU
+            dev_unionOfBlocksSet = unionOfBlocksSet->upload<false>(stream); // <true> == optimize to GPU
             gpu_allocated_largestVmeshSizePower = HashmapReqSize;
          } else {
             // Ensure map is empty
@@ -644,13 +681,13 @@ __host__ void gpu_trans_allocate(
          unionOfBlocks = ::new (buf0) split::SplitVector<vmesh::GlobalID>(unionSetSize);
          unionOfBlocks->clear();
          //unionOfBlocks->optimizeGPU(stream);
-         dev_unionOfBlocks = unionOfBlocks->upload<true>(stream); // <true> == optimize to GPU
+         dev_unionOfBlocks = unionOfBlocks->upload<false>(stream); // <true> == optimize to GPU
       } else {
          // Clear is enough
          unionOfBlocks->clear();
          unionOfBlocks->reserve(unionSetSize);
          //unionOfBlocks->optimizeGPU(stream);
-         dev_unionOfBlocks = unionOfBlocks->upload<true>(stream); // <true> == optimize to GPU
+         dev_unionOfBlocks = unionOfBlocks->upload<false>(stream); // <true> == optimize to GPU
       }
       gpu_allocated_unionSetSize = unionSetSize;
    }
@@ -661,11 +698,13 @@ __host__ void gpu_trans_allocate(
 __host__ void gpu_trans_deallocate() {
    // Deallocate any translation vectors or sets which exist
    if (gpu_allocated_largestVmeshSizePower != 0) {
-      ::delete unionOfBlocksSet;
+      unionOfBlocksSet->~Hashmap();
+      free(unionOfBlocksSet);
       gpu_allocated_largestVmeshSizePower = 0;
    }
    if (gpu_allocated_unionSetSize != 0) {
-      ::delete unionOfBlocks;
+      unionOfBlocks->~SplitVector();
+      free(unionOfBlocks);
       gpu_allocated_unionSetSize = 0;
    }
 }

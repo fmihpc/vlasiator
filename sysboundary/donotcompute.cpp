@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2017 University of Helsinki
+ * Copyright 2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 /*!\file donotcompute.cpp
@@ -35,10 +36,10 @@ using namespace std;
 namespace SBC {
    DoNotCompute::DoNotCompute(): SysBoundaryCondition() { }
    DoNotCompute::~DoNotCompute() { }
-   
+
    void DoNotCompute::addParameters() { }
    void DoNotCompute::getParameters() { }
-   
+
    void DoNotCompute::initSysBoundary(
       creal& t,
       Project &project
@@ -46,26 +47,23 @@ namespace SBC {
       precedence = 0;
       dynamic = false;
    }
-   
+
    void DoNotCompute::assignSysBoundary(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>&,
-                                        FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid) {
+                                        fsgrids::technicalspan technical, FieldSolverGrid &fsgrid) {
       // Does nothing.
    }
-   
-   void DoNotCompute::applyInitialState(
-      dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
-      FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-      FsGrid< array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-      FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& BgBGrid,
-      Project&
-   ) {
-     const vector<CellID>& cells = getLocalCells();
-#pragma omp parallel for
+
+   void DoNotCompute::applyInitialState(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                                        fsgrids::technicalspan technical, FieldSolverGrid &fsgrid,
+                                        fsgrids::perbspan perb,
+                                        fsgrids::bgbspan bgb, Project&) {
+      const vector<CellID>& cells = getLocalCells();
+      #pragma omp parallel for
       for (size_t i=0; i<cells.size(); ++i) {
          SpatialCell* cell = mpiGrid[cells[i]];
          if(cell->sysBoundaryFlag != this->getIndex()) continue;
 
-         //TODO: Set fields on B grid to 0         
+         //TODO: Set fields on B grid to 0
          cell->parameters[CellParams::RHOM] = 0.0;
          cell->parameters[CellParams::VX] = 0.0;
          cell->parameters[CellParams::VY] = 0.0;
@@ -78,16 +76,15 @@ namespace SBC {
          cell->parameters[CellParams::RHOQ_DT2] = 0.0;
       }
    }
-   
-   void DoNotCompute::updateState(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry> &mpiGrid,
-                                  FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-                                  FsGrid<std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> &perBGrid,
-                                  FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& BgBGrid,
-                                  creal t) {}
+
+   void DoNotCompute::updateState(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                                  fsgrids::technicalspan technical, FieldSolverGrid &fsgrid,
+                                  fsgrids::perbspan perb,
+                                  fsgrids::bgbspan bgb, creal t) {}
 
    void DoNotCompute::getFaces(bool *faces) {}
 
    string DoNotCompute::getName() const {return "DoNotCompute";}
-   
+
    uint DoNotCompute::getIndex() const {return sysboundarytype::DO_NOT_COMPUTE;}
 }

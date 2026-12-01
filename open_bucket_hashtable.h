@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2021-2026 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
 
@@ -74,7 +74,7 @@ public:
       }
       std::vector<std::pair<GID, LID>> newBuckets(1u << newSizePower, std::pair<GID, LID>(EMPTYBUCKET, LID()));
       sizePower = newSizePower;
-      int bitMask = (1u << sizePower) - 1; // For efficient modulo of the array size
+      const size_t bitMask = (size_t(1) << sizePower) - 1; // For efficient modulo of the array size
 
       // Iterate through all old elements and rehash them into the new array.
       for (auto& e : buckets) {
@@ -85,7 +85,7 @@ public:
 
          uint32_t newHash = hash(e.first);
          bool found = false;
-         for (int i = 0; i < maxBucketOverflow; i++) {
+         for (size_t i = 0; i < maxBucketOverflow; i++) {
             std::pair<GID, LID>& candidate = newBuckets[(newHash + i) & bitMask];
             if (candidate.first == EMPTYBUCKET) {
                // Found an empty bucket, assign that one.
@@ -108,11 +108,11 @@ public:
 
    // Element access (by reference). Nonexistent elements get created.
    LID& at(const GID& key) {
-      int bitMask = (1 << sizePower) - 1; // For efficient modulo of the array size
+      const size_t bitMask = (size_t(1) << sizePower) - 1; // For efficient modulo of the array size
       uint32_t hashIndex = hash(key);
 
       // Try to find the matching bucket.
-      for (int i = 0; i < maxBucketOverflow; i++) {
+      for (size_t i = 0; i < maxBucketOverflow; i++) {
          std::pair<GID, LID>& candidate = buckets[(hashIndex + i) & bitMask];
          if (candidate.first == key) {
             // Found a match, return that
@@ -132,11 +132,11 @@ public:
    }
       
    const LID& at(const GID& key) const {
-      int bitMask = (1 << sizePower) - 1; // For efficient modulo of the array size
+      const size_t bitMask = (size_t(1) << sizePower) - 1; // For efficient modulo of the array size
       uint32_t hashIndex = hash(key);
 
       // Try to find the matching bucket.
-      for (int i = 0; i < maxBucketOverflow; i++) {
+      for (size_t i = 0; i < maxBucketOverflow; i++) {
          const std::pair<GID, LID>& candidate = buckets[(hashIndex + i) & bitMask];
          if (candidate.first == key) {
             // Found a match, return that
@@ -284,11 +284,11 @@ public:
 
    // Element access by iterator
    iterator find(GID key) {
-      int bitMask = (1 << sizePower) - 1; // For efficient modulo of the array size
+      const size_t bitMask = (size_t(1) << sizePower) - 1; // For efficient modulo of the array size
       uint32_t hashIndex = hash(key);
 
       // Try to find the matching bucket.
-      for (int i = 0; i < maxBucketOverflow; i++) {
+      for (size_t i = 0; i < maxBucketOverflow; i++) {
          const std::pair<GID, LID>& candidate = buckets[(hashIndex + i) & bitMask];
          if (candidate.first == key) {
             // Found a match, return that
@@ -306,11 +306,11 @@ public:
    }
 
    const const_iterator find(GID key) const {
-      int bitMask = (1 << sizePower) - 1; // For efficient modulo of the array size
+      const size_t bitMask = (size_t(1) << sizePower) - 1; // For efficient modulo of the array size
       uint32_t hashIndex = hash(key);
 
       // Try to find the matching bucket.
-      for (int i = 0; i < maxBucketOverflow; i++) {
+      for (size_t i = 0; i < maxBucketOverflow; i++) {
          const std::pair<GID, LID>& candidate = buckets[(hashIndex + i) & bitMask];
          if (candidate.first == key) {
             // Found a match, return that
@@ -348,10 +348,11 @@ public:
          // Clear the element itself.
          buckets[index].first = EMPTYBUCKET;
 
-         int bitMask = (1 << sizePower) - 1; // For efficient modulo of the array size
+         const size_t bitMask = (size_t(1) << sizePower) - 1; // For efficient modulo of the array size
          size_t targetPos = index;
-         // Search ahead to verify items are in correct places (until empty bucket is found)
-         for (unsigned int i = 1; i < fill; i++) {
+         // Search ahead to verify items are in correct places (until empty bucket is found).
+         // Bounded by the table size, not fill: one cluster can hold every remaining entry.
+         for (unsigned int i = 1; i < buckets.size(); i++) {
             GID nextBucket = buckets[(index + i)&bitMask].first;
             if (nextBucket == EMPTYBUCKET) {
                // The next bucket is empty, we are done.
@@ -360,9 +361,11 @@ public:
             // Found an entry: is it in the correct bucket?
             uint32_t hashIndex = hash(nextBucket);
             if ((hashIndex&bitMask) != ((index + i)&bitMask)) {
-               // This entry has overflown. Now check if it should be moved:
-               uint32_t distance =  ((targetPos - hashIndex + (1<<sizePower) )&bitMask);
-               if (distance < maxBucketOverflow) {
+               // This entry has overflown. Move it only if the hole lies between its home bucket
+               // and its current bucket; otherwise lookups from its home stop at the hole.
+               const size_t displacement = ((index + i) - hashIndex) & bitMask;
+               const size_t holeDistance = ((index + i) - targetPos) & bitMask;
+               if (holeDistance <= displacement) {
                   // Copy this entry to the current newly empty bucket, then continue with deleting
                   // this overflown entry and continue searching for overflown entries
                   LID moveValue = buckets[(index+i)&bitMask].second;

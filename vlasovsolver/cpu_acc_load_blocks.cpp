@@ -1,14 +1,15 @@
 /*
  * This file is part of Vlasiator.
- * Copyright 2010-2016 Finnish Meteorological Institute, 
+ * Copyright 2010-2016 Finnish Meteorological Institute,
  * 2017 CSC - IT center for Science
+ * Copyright 2019-2021 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -16,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 
@@ -28,15 +28,15 @@
 void loadColumnBlockData(
    const vmesh::VelocityMesh* vmesh,
    vmesh::VelocityBlockContainer* blockContainer,
-   vmesh::GlobalID* blocks,
-   vmesh::LocalID n_blocks,
+   const vmesh::GlobalID* blocks,
+   const vmesh::LocalID n_blocks,
    const int dimension,
    Vec* __restrict__ values) {
-   // first set the 0 values for the two empty blocks 
+   // first set the 0 values for the two empty blocks
    // we store above and below the existing blocks
 
    for (uint k=0; k<WID; ++k) {
-      for (uint j = 0; j < WID; j += VECL/WID){ 
+      for (uint j = 0; j < WID; j += VECL/WID){
          values[i_pcolumnv(j, k, -1, n_blocks)] = Vec(0);
          values[i_pcolumnv(j, k, n_blocks, n_blocks)] = Vec(0);
       }
@@ -50,14 +50,14 @@ for wi, WID in enumerate(WIDs):
    if wi == 0:
       cog.outl("#if WID == %d " % WID)
    else:
-      cog.outl("#elif WID == %d " % WID)      
+      cog.outl("#elif WID == %d " % WID)
 
    for dimension in range(0, 2):
-      if dimension == 0:    
+      if dimension == 0:
             cell_indices_to_id = [ WID2, WID, 1]
-      if dimension == 1:    
+      if dimension == 1:
             cell_indices_to_id = [ 1, WID2, WID]
-      if dimension == 2:    
+      if dimension == 2:
             cell_indices_to_id = [ 1, WID, WID2]
 
       cellid_transpose=[]
@@ -68,7 +68,7 @@ for wi, WID in enumerate(WIDs):
 
       cog.outl("if(dimension == %s) {" % dimension)
       cog.outl("   for (vmesh::LocalID block_k=0; block_k<n_blocks; ++block_k) {")
-      cog.outl("      Realf* __restrict__ data = blockContainer->getData(vmesh->getLocalID(blocks[block_k]));")    
+      cog.outl("      Realf* __restrict__ data = blockContainer->getData(vmesh->getLocalID(blocks[block_k]));")
       init = True
       noinitlist = False
       if noinitlist:
@@ -144,7 +144,7 @@ for wi, WID in enumerate(WIDs):
       cog.outl("#else // Fell through, never fall into this particular pit again")
       cog.outl("      std::cerr << \"Undefined VECTORCLASS flag or implementation missing in loadColumnBlockData() before \" << __FILE__ << \":\" << __LINE__ << std::endl;")
       cog.outl("      abort();")
-      cog.outl("#endif")  
+      cog.outl("#endif")
 
 
 
@@ -152,16 +152,16 @@ for wi, WID in enumerate(WIDs):
       cog.outl("      for (uint i=0; i<WID3; ++i) {")
       cog.outl("         data[i]=0;")
       cog.outl("      }")
-      cog.outl("   }")                
+      cog.outl("   }")
       cog.outl("}")
 
 cog.outl("#else")
 cog.outl("   std::cerr << \"Undefined WID (\" <<WID<< \") encountered in \" << __FILE__ << \":\" << __LINE__ << std::endl;")
-cog.outl("   abort();")      
-cog.outl("#endif")          
+cog.outl("   abort();")
+cog.outl("#endif")
 
     ]]]*/
-   #if WID == 4 
+   #if WID == 4
    if(dimension == 0) {
       for (vmesh::LocalID block_k=0; block_k<n_blocks; ++block_k) {
          Realf* __restrict__ data = blockContainer->getData(vmesh->getLocalID(blocks[block_k]));
@@ -256,7 +256,7 @@ cog.outl("#endif")
          }
       }
    }
-   #elif WID == 8 
+   #elif WID == 8
    if(dimension == 0) {
       for (vmesh::LocalID block_k=0; block_k<n_blocks; ++block_k) {
          Realf* __restrict__ data = blockContainer->getData(vmesh->getLocalID(blocks[block_k]));

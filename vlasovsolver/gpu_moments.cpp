@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
- * Copyright 2010-2024 Finnish Meteorological Institute and University of Helsinki
+ * Copyright 2010-2024 Finnish Meteorological Institute
+ * Copyright 2010-2025 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <phiprof.hpp>
@@ -75,7 +75,7 @@ __global__ void __launch_bounds__(WID3) first_moments_kernel (
       const Real VX = blockParamsZ[BlockParams::VXCRD] + (i+HALF)*paramX;
       const Real VY = blockParamsZ[BlockParams::VYCRD] + (j+HALF)*paramY;
       const Real VZ = blockParamsZ[BlockParams::VZCRD] + (k+HALF)*paramZ;
-      
+
       const Real f = (Real)cellValue;
       const Real fDV3 = f * DV3;
 
@@ -540,7 +540,7 @@ void gpu_calculateMoments_V(
                cell->parameters[CellParams::P_12_V] = 0.0;
             }
          }
-#pragma omp critical
+         #pragma omp critical
          {
             maxVmeshSizes.at(popID) = maxVmeshSizes.at(popID) > threadMaxVmeshSize ? maxVmeshSizes.at(popID) : threadMaxVmeshSize;
          }

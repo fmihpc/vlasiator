@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2025 Finnish Meteorological Institute
+ * Copyright 2018-2025 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #ifndef CPU_TRANS_PENCILS_H
 #define CPU_TRANS_PENCILS_H
@@ -136,7 +136,7 @@ struct setOfPencils {
          for (auto id = ids.begin() + idsStart[i]; id < ids.begin() + idsStart[i] + lengthOfPencils[i]; ++id) {
             // We don't need to consider source and target cells of the pencil separately
             // as all pencils with source/target cell C must be in the same bin as all pencils with target C
-            if (*id && allTargetCells.contains(*id)) {
+            if (*id && allTargetCells.count(*id)>0) {
                targetCellsInBin[i].insert(*id);
             }
          }
@@ -148,18 +148,18 @@ struct setOfPencils {
       do {
          binsToDelete.clear();
          for (auto& [binIndex1, cellsInBin1] : targetCellsInBin) {
-            if (binsToDelete.contains(binIndex1)) {
+            if (binsToDelete.count(binIndex1)>0) {
                continue;
             }
 
             for (auto& [binIndex2, cellsInBin2] : targetCellsInBin) {
-               if (binIndex1 == binIndex2 || binsToDelete.contains(binIndex2)) {
+               if (binIndex1 == binIndex2 || binsToDelete.count(binIndex2)>0) {
                   continue;
                }
 
                // Check for overlapping cells
                for (auto cell : cellsInBin2) {
-                  if (cellsInBin1.contains(cell)) {
+                  if (cellsInBin1.count(cell)>0) {
                      binsToDelete.insert(binIndex2);
 
                      // Insert all cells from bin2 to bin1
@@ -199,7 +199,7 @@ struct setOfPencils {
       gpuMemoryManager.createPointer(host_binSize);
       gpuMemoryManager.createPointer(dev_binStart);
       gpuMemoryManager.createPointer(dev_binSize);
-      
+
       gpuMemoryManager.allocate(dev_pencilsInBin, sumOfLengths*sizeof(uint));
       gpuMemoryManager.hostAllocate(host_binStart, activeBins.size()*sizeof(uint));
       gpuMemoryManager.hostAllocate(host_binSize, activeBins.size()*sizeof(uint));
@@ -269,7 +269,7 @@ struct setOfPencils {
       // so that we don't add duplicates.
       std::vector<int> existingSteps;
 
-#pragma omp parallel for
+      #pragma omp parallel for
       for (uint theirPencilId = 0; theirPencilId < this->N; ++theirPencilId) {
          if(theirPencilId == myPencilId) {
             continue;
@@ -290,7 +290,7 @@ struct setOfPencils {
 
                      if(samePath) {
                         uint theirStep = theirPath.at(myPath.size());
-#pragma omp critical
+                        #pragma omp critical
                         {
                            existingSteps.push_back(theirStep);
                         }
@@ -342,7 +342,7 @@ struct setOfPencils {
 };
 // Note: Splitting does not handle target or source cells, as those are computed after all pencil splitting has concluded.
 
-bool do_translate_cell(spatial_cell::SpatialCell* SC);
+bool do_translate_cell(const spatial_cell::SpatialCell* const SC);
 
 // grid.cpp calls this function to both find seed cells and build pencils for all dimensions
 void prepareSeedIdsAndPencils(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid);
@@ -354,7 +354,7 @@ void prepareSeedIdsAndPencils(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Ge
 extern std::array<setOfPencils,3> DimensionPencils;
 
 // Ghost translation cell lists (no interim comms)
-void prepareGhostTranslationCellLists(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+void prepareGhostTranslationCellLists(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
                                       const std::vector<CellID>& localPropagatedCells);
 
 // defined in cpu_trans_map_amr.cpp

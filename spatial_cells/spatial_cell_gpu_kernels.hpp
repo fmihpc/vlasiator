@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
- * Copyright 2010-2024 Finnish Meteorological Institute and University of Helsinki
+ * Copyright 2010-2024 Finnish Meteorological Institute
+ * Copyright 2010-2026 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef VLASIATOR_SPATIAL_CELL_KERNELS_HPP
@@ -277,7 +277,7 @@ __global__ void update_vmesh_and_blockparameters_kernel (
 
    #ifdef USE_WARPACCESSORS
    const uint w_tid = ti % GPUTHREADS;
-   const vmesh::LocalID LID = ti/GPUTHREADS + blocki*blockSize;
+   const vmesh::LocalID LID = ti/GPUTHREADS + blocki*(blockSize/GPUTHREADS);
    #else
    const uint w_tid = 0;
    const vmesh::LocalID LID = ti + blocki*blockSize;
@@ -297,6 +297,55 @@ __global__ void update_vmesh_and_blockparameters_kernel (
       if (w_tid==0) {
          Real* blockParameters = dev_blockContainer->getParameters(LID);
          dev_vmesh->getBlockInfo(GID, blockParameters + BlockParams::VXCRD);
+      }
+   }
+}
+
+/** GPU kernel for resizing vmesh GlobalToLocalMap and blockcontainer
+    based on vmesh localToGlobalMap contents (and size).
+    Also populates block parameters.
+    Assumes capacity is already large enough.
+ */
+__global__ void update_vmesh_and_blockparameters_multicell_kernel (
+   vmesh::VelocityMesh **dev_vmesh,
+   vmesh::VelocityBlockContainer **dev_blockContainer,
+   const uint *nLIDs, // newSize
+   const uint cellIterationOffset
+   ) {
+   //const int gpuBlocks = gridDim.x;
+   const int blocki = blockIdx.x;
+   const int cellIndex = blockIdx.y + cellIterationOffset;
+   const int blockSize = blockDim.x*blockDim.y*blockDim.z;
+   const uint ti = threadIdx.z*blockDim.x*blockDim.y + threadIdx.y*blockDim.x + threadIdx.x;
+   // if (dev_blockContainer[cellIndex]->size() != nLIDs[cellindex]) {
+   //    dev_blockContainer[cellIndex]->setNewSize(nLIDs[cellindex]);
+   // }
+
+   Hashinator::Hashmap<vmesh::GlobalID,vmesh::LocalID> *map = dev_vmesh[cellIndex]->gpu_expose_map();
+   split::SplitVector<vmesh::GlobalID> *list = dev_vmesh[cellIndex]->getGrid();
+
+   #ifdef USE_WARPACCESSORS
+   const uint w_tid = ti % GPUTHREADS;
+   const vmesh::LocalID LID = ti/GPUTHREADS + blocki*blockSize;
+   #else
+   const uint w_tid = 0;
+   const vmesh::LocalID LID = ti + blocki*blockSize;
+   #endif
+
+   if (LID < nLIDs[cellIndex]) {
+      // Set velocity block parameters:
+      const vmesh::GlobalID GID = (*list)[LID];
+
+      #ifdef USE_WARPACCESSORS
+      // Add this GID to the velocity_block_with_content_map.
+      map->warpInsert_V<true>(GID,LID, w_tid);
+      #else
+      map->set_element<true>(GID,LID);
+      #endif
+      // Write in block parameters
+      if (w_tid==0) {
+         Real* blockParameters = dev_blockContainer[cellIndex]->getParameters(LID);
+         dev_vmesh[cellIndex]->getBlockInfo(GID, blockParameters + BlockParams::VXCRD);
       }
    }
 }

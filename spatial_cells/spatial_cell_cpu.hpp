@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
- * Copyright 2010-2024 Finnish Meteorological Institute and University of Helsinki
+ * Copyright 2010-2024 Finnish Meteorological Institute
+ * Copyright 2010-2025 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 /*!
@@ -84,6 +84,9 @@ namespace spatial_cell {
                                    * in this spatial cell. Cells are identified by their unique
                                    * global IDs.*/
       vmesh::VelocityBlockContainer *blockContainer;  /**< Velocity block data.*/
+      std::vector<char> compressed_state_buffer;                     /**< Used by OCTREE and ZFP to store comprresed state representation of the VDF of this sc*/
+      float mlp_error = {std::numeric_limits<float>::max()};         /**< Stores the loss function error of the MLP that was used for compression*/
+      uint32_t mlp_epochs = {0};                                     /**< Store the number of epochs that the MLP was trained for*/
 
       /**< Temporary storage of acceleration transform intersections and sybcycling dt.*/
       Real intersection_z,intersection_z_di,intersection_z_dj,intersection_z_dk;
@@ -203,7 +206,7 @@ namespace spatial_cell {
             // Get local ID of the target block. If the block doesn't exist, create it.
             vmesh::GlobalID toBlockLID = vmesh->getLocalID(incBlockGID);
             if (toBlockLID == vmesh->invalidLocalID()) {
-               bool success = vmesh->push_back(incBlockGID);
+               vmesh->push_back(incBlockGID);
                toBlockLID = blockContainer->push_back_and_zero();
                Real* parameters = blockContainer->getParameters(toBlockLID);
                vmesh->getBlockInfo(incBlockGID, parameters+BlockParams::VXCRD);
@@ -385,7 +388,6 @@ namespace spatial_cell {
       bool compute_block_has_content(const vmesh::GlobalID& block,const uint popID) const;
 
       static int activePopID;
-      bool initialized;
       bool mpiTransferEnabled;
 
       std::vector<spatial_cell::Population> populations;                        /**< Particle population variables.*/
@@ -776,7 +778,8 @@ namespace spatial_cell {
    }
 
    /** Adds a vector of velocity blocks to the population, sets the parameters, and fills the data
-       with phase-space densities from the provided buffer (which was read from a file).
+       with phase-space densities from the provided buffer (which was read from a file). The copy
+       operation is skipped if the avgBuffer is nullptr
    */
    template <typename fileReal> void SpatialCell::add_velocity_blocks(const uint popID,const std::vector<vmesh::GlobalID>& blocks,fileReal* avgBuffer) {
       debug_population_check(popID);
@@ -813,9 +816,11 @@ namespace spatial_cell {
       }
 
       //copy avgs data, here a conversion may happen between float and double
-      Realf *cellBlockData = populations[popID].blockContainer->getData(startLID);
-      for(uint64_t i = 0; i< WID3 * nBlocks ; i++){
-         cellBlockData[i] = avgBuffer[i];
+      if (avgBuffer){
+         Realf *cellBlockData = populations[popID].blockContainer->getData(startLID);
+         for(uint64_t i = 0; i< WID3 * nBlocks ; i++){
+            cellBlockData[i] = avgBuffer[i];
+         }
       }
    }
 

@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
- * Copyright 2010-2024 Finnish Meteorological Institute and University of Helsinki
+ * Copyright 2010-2024 Finnish Meteorological Institute
+ * Copyright 2010-2025 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include "spatial_cell_cpu.hpp"
@@ -40,10 +40,10 @@ namespace spatial_cell {
       }
 
       // int computeId {phiprof::initializeTimer("Compute with_content_list")};
-#pragma omp parallel
+      #pragma omp parallel
       {
          // phiprof::Timer timer {computeId};
-#pragma omp for schedule(dynamic)
+         #pragma omp for schedule(dynamic)
          for (uint i=0; i<cells.size(); ++i) {
             mpiGrid[cells[i]]->updateSparseMinValue(popID);
             mpiGrid[cells[i]]->update_velocity_block_content_lists(popID);
@@ -63,11 +63,11 @@ namespace spatial_cell {
          return;
       }
 
-//      int adjustId {phiprof::initializeTimer("Adjusting blocks")};
-#pragma omp parallel
+      // int adjustId {phiprof::initializeTimer("Adjusting blocks")};
+      #pragma omp parallel
       {
-//         phiprof::Timer timer {adjustId};
-#pragma omp for schedule(dynamic)
+         // phiprof::Timer timer {adjustId};
+         #pragma omp for schedule(dynamic)
          for (size_t i=0; i < n_cells; ++i) {
             Real density_pre_adjust=0.0;
             Real density_post_adjust=0.0;
@@ -112,7 +112,7 @@ namespace spatial_cell {
                }
             }
          }
-//         timer.stop();
+         // timer.stop();
       } // end parallel region
    }
 

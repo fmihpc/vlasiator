@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2023 University of Helsinki
+ * Copyright 2024-2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef BACKGROUNDFIELD_H
@@ -28,15 +29,21 @@
 #include "../definitions.h"
 #include "../common.h"
 #include "fsgrid.hpp"
+#include "phiprof.hpp"
+#include <span>
 
 void setBackgroundField(
    const FieldFunction& bgFunction,
-   FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
+   fsgrids::bgbspan bgb,
+   fsgrids::technicalspan technical,
+   FieldSolverGrid &fsgrid,
    bool append=false
 );
 
 void setBackgroundFieldToZero(
-   FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid
+   FieldSolverGrid &fsgrid,
+   fsgrids::technicalspan technical,
+   fsgrids::bgbspan bgb
 );
 
 /**
@@ -46,22 +53,19 @@ void setBackgroundFieldToZero(
    object to zero (see setPerturbedField below).
 */
 template<long unsigned int numFields> void setPerturbedFieldToZero(
-   FsGrid< std::array<Real, numFields>, FS_STENCIL_WIDTH> & BGrid,
+   FieldSolverGrid &fsgrid,
+   fsgrids::technicalspan technical,
+   std::span<std::array<Real, numFields>> b,
    int offset=fsgrids::bfield::PERBX
-   ) {
-   std::array<FsGridTools::FsIndex_t,3> localSize = BGrid.getLocalSize();
-
-   #pragma omp parallel for collapse(2)
-   for (FsGridTools::FsIndex_t z = 0; z < localSize[2]; ++z) {
-      for (FsGridTools::FsIndex_t y = 0; y < localSize[1]; ++y) {
-         for (FsGridTools::FsIndex_t x = 0; x < localSize[0]; ++x) {
-            // This is still N_BFIELD (==3) instead of numFields
-            for (int i = 0; i < fsgrids::bfield::N_BFIELD; ++i) {
-               BGrid.get(x,y,z)->at(offset+i) = 0;
-            }
-         }
+) {
+   fsgrid.parallel_for([](int timerId) -> phiprof::Timer { return phiprof::Timer{timerId}; },
+                       phiprof::initializeTimer("setPerturbedFieldToZero"), technical,
+                       [=](const fsgrid::Coordinates &coordinates, const fsgrid::FsStencil& stencil, cuint sysBoundaryFlag, cuint sysBoundaryLayer) {
+      // This is still N_BFIELD (==3) instead of numFields
+      for (size_t j = 0; j < fsgrids::bfield::N_BFIELD; ++j) {
+         b[stencil.ooo()][offset + j] = 0.0;
       }
-   }
+   });
 }
 
 
@@ -69,20 +73,20 @@ template<long unsigned int numFields> void setPerturbedFieldToZero(
     This function is used along with a field function to append the given function values to the
     perturbed B grid.
     A special other use case is, if using a Magnetosphere with dipole type 4 (vector dipole), when
-    the corrective terms to vanish the dipole towards the inflow boundary are stored in 
+    the corrective terms to vanish the dipole towards the inflow boundary are stored in
     the backgroundfield FSgrid object at offset fsgrids::bgbfield::BGBXVDCORR
 */
 template<long unsigned int numFields> void setPerturbedField(
    const FieldFunction& bfFunction,
-   FsGrid< std::array<Real, numFields>, FS_STENCIL_WIDTH> & BGrid,
+   std::span<std::array<Real, numFields>> b,
+   fsgrids::technicalspan technical,
+   FieldSolverGrid &fsgrid,
    int offset=fsgrids::bfield::PERBX,
-   bool append=false) {
-
-   using namespace std::placeholders;
-
+   bool append=false
+) {
    /*if we do not add a new background to the existing one we first put everything to zero*/
-   if(append==false) {
-      setPerturbedFieldToZero(BGrid,offset);
+   if (append == false) {
+      setPerturbedFieldToZero(fsgrid, technical, b, offset);
    }
 
    //these are doubles, as the averaging functions copied from Gumics
@@ -93,44 +97,32 @@ template<long unsigned int numFields> void setPerturbedField(
    unsigned int faceCoord2[3];
 
    //the coordinates of the edges face with a normal in the third coordinate direction, stored here to enable looping
-   faceCoord1[0]=1;
-   faceCoord2[0]=2;
-   faceCoord1[1]=0;
-   faceCoord2[1]=2;
-   faceCoord1[2]=0;
-   faceCoord2[2]=1;
+   faceCoord1[0] = 1;
+   faceCoord2[0] = 2;
+   faceCoord1[1] = 0;
+   faceCoord2[1] = 2;
+   faceCoord1[2] = 0;
+   faceCoord2[2] = 1;
 
-   std::array<FsGridTools::FsIndex_t,3> localSize = BGrid.getLocalSize();
 
    // These are threaded now that the stuff around here is threadsafe
-   #pragma omp parallel for collapse(2)
-   for (FsGridTools::FsIndex_t z = 0; z < localSize[2]; ++z) {
-      for (FsGridTools::FsIndex_t y = 0; y < localSize[1]; ++y) {
-         for (FsGridTools::FsIndex_t x = 0; x < localSize[0]; ++x) {
-            std::array<double, 3> start = BGrid.getPhysicalCoords(x, y, z);
-            double dx[3];
-            dx[0] = BGrid.DX;
-            dx[1] = BGrid.DY;
-            dx[2] = BGrid.DZ;
+   fsgrid.parallel_for([](int timerId) -> phiprof::Timer { return phiprof::Timer{timerId}; },
+                        phiprof::initializeTimer("setPerturbedField-loop"), technical,
+                        [& /*=, &bfFunction*/](const fsgrid::Coordinates &coordinates, const fsgrid::FsStencil& stencil, cuint sysBoundaryFlag, cuint sysBoundaryLayer) {
+      const std::array<Real, 3> start = coordinates.getPhysicalCoords(stencil.i, stencil.j, stencil.k);
+      const std::array<Real, 3> gridSpacing = coordinates.physicalGridSpacing;
+      auto& field = b[stencil.ooo()];
 
-            //Face averages
-            for(uint fComponent=0; fComponent<3; fComponent++){
-               T3DFunction valueFunction = std::bind(bfFunction, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, (coordinate)fComponent, 0, (coordinate)0);
-               BGrid.get(x,y,z)->at(offset+fComponent) += // offset defaults to fsgrids::bfield::PERBX
-                  surfaceAverage(valueFunction,
-                     (coordinate)fComponent,
-                                 accuracy,
-                                 start.data(),
-                                 dx[faceCoord1[fComponent]],
-                                 dx[faceCoord2[fComponent]]
-                                );
-
-	    }
-	    // Derivatives or volume averages are not calculated for the perBField
-	 }
+      // Face averages
+      for (uint fComponent = 0; fComponent < 3; fComponent++) {
+         T3DFunction valueFunction = std::bind(bfFunction, std::placeholders::_1, std::placeholders::_2,
+            std::placeholders::_3, (coordinate)fComponent, 0, (coordinate)0);
+         field[offset + fComponent] += // offset defaults to fsgrids::bfield::PERBX
+            surfaceAverage(valueFunction, (coordinate)fComponent, accuracy, start,
+               gridSpacing[faceCoord1[fComponent]], gridSpacing[faceCoord2[fComponent]]);
       }
-   }
+      // Derivatives or volume averages are not calculated for the perBField
+   });
 }
 
 #endif
-

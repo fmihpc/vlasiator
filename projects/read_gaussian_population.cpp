@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2026 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  * 
  * File:   read_gaussian_population.cpp
  * Author: sandroos
@@ -35,33 +35,22 @@ using namespace std;
 
 namespace projects {
    
-   bool ReadGaussianPopulation::addParameters(const std::string& prefix) {
+   bool ReadGaussianPopulation::addParameters(const std::string& prefix,projects::GaussianPopulation& populations) {
       // Add input variables to config file reader
       typedef Readparameters RP;
-      RP::add(prefix+".n", "Number of populations to use", 0);
-      RP::addComposing(prefix+".rho", "Number density (m^-3)");
-      RP::addComposing(prefix+".rhoPertAbsAmp", "Absolute amplitude of the density perturbation");
-      RP::addComposing(prefix+".Tx", "Temperature (K)");
-      RP::addComposing(prefix+".Ty", "Temperature");
-      RP::addComposing(prefix+".Tz", "Temperature");
-      RP::addComposing(prefix+".Vx", "Bulk velocity x component (m/s)");
-      RP::addComposing(prefix+".Vy", "Bulk velocity y component (m/s)");
-      RP::addComposing(prefix+".Vz", "Bulk velocity z component (m/s)");
+      RP::addComposing(prefix+".n", "Number of populations to use", populations.numberOfPopulations);
+      RP::addComposing(prefix+".rho", "Number density (m^-3)",populations.rho);
+      RP::addComposing(prefix+".rhoPertAbsAmp", "Absolute amplitude of the density perturbation",populations.rhoPertAbsAmp);
+      RP::addComposing(prefix+".Tx", "Temperature (K)",populations.Tx);
+      RP::addComposing(prefix+".Ty", "Temperature",populations.Ty);
+      RP::addComposing(prefix+".Tz", "Temperature",populations.Tz);
+      RP::addComposing(prefix+".Vx", "Bulk velocity x component (m/s)",populations.Vx);
+      RP::addComposing(prefix+".Vy", "Bulk velocity y component (m/s)",populations.Vy);
+      RP::addComposing(prefix+".Vz", "Bulk velocity z component (m/s)",populations.Vz);
       return true;
    }
 
    bool ReadGaussianPopulation::getParameters(const std::string& prefix,projects::GaussianPopulation& populations) {
-      // Read values of input variables
-      typedef Readparameters RP;
-      RP::get(prefix+".n", populations.numberOfPopulations);
-      RP::get(prefix+".rho", populations.rho);
-      RP::get(prefix+".rhoPertAbsAmp", populations.rhoPertAbsAmp);
-      RP::get(prefix+".Tx", populations.Tx);
-      RP::get(prefix+".Ty", populations.Ty);
-      RP::get(prefix+".Tz", populations.Tz);
-      RP::get(prefix+".Vx", populations.Vx);
-      RP::get(prefix+".Vy", populations.Vy);
-      RP::get(prefix+".Vz", populations.Vz);
       
       // Do some sanity check on input variables
       bool success = true;

@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2024-2026 University of Helsinki
+ * Copyright 2024-2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <cstdlib>
@@ -46,21 +47,21 @@ namespace projects {
 
     void Larmor::addParameters() {
       typedef Readparameters RP;
-      RP::add("Larmor.BX0", "Background field value (T)", 0.0);
-      RP::add("Larmor.BY0", "Background field value (T)", 0.0);
-      RP::add("Larmor.BZ0", "Background field value (T)", 3.0e-9);
-      RP::add("Larmor.VX0", "Bulk velocity in x", 0.0);
-      RP::add("Larmor.VY0", "Bulk velocity in y", 0.0);
-      RP::add("Larmor.VZ0", "Bulk velocuty in z", 0.0);
-      RP::add("Larmor.rho", "Number density (m^-3)", 1.0e7);
-      RP::add("Larmor.Temperature", "Temperature (K)", 2.0e6);
-      RP::add("Larmor.maxwCutoff", "Cutoff for the maxwellian distribution", 1e-12);
-      RP::add("Larmor.Scale_x", "Scale length in x (m)", 2.0e6);
-      RP::add("Larmor.Scale_y", "Scale length in y (m)", 2.0e6);
+      RP::add<Real>("Larmor.BX0", "Background field value (T)",this->BX0,0.0);
+      RP::add<Real>("Larmor.BY0", "Background field value (T)",this->BY0,0.0);
+      RP::add<Real>("Larmor.BZ0", "Background field value (T)",this->BZ0,3.0e-9);
+      RP::add<Real>("Larmor.VX0", "Bulk velocity in x",this->VX0,0.0);
+      RP::add<Real>("Larmor.VY0", "Bulk velocity in y",this->VY0,0.0);
+      RP::add<Real>("Larmor.VZ0", "Bulk velocuty in z",this->VZ0,0.0);
+      RP::add<Real>("Larmor.rho", "Number density (m^-3)",this->DENSITY,1.0e7);
+      RP::add<Real>("Larmor.Temperature", "Temperature (K)",this->TEMPERATURE,2.0e6);
+      RP::add<Real>("Larmor.maxwCutoff", "Cutoff for the maxwellian distribution",this->maxwCutoff,1e-12);
+      RP::add<Real>("Larmor.Scale_x", "Scale length in x (m)",this->SCA_X,2.0e6);
+      RP::add<Real>("Larmor.Scale_y", "Scale length in y (m)",this->SCA_Y,2.0e6);
     }
 
     void Larmor::getParameters() {
-       Project::getParameters();
+       // Project::getParameters();
       typedef Readparameters RP;
 
       if(getObjectWrapper().particleSpecies.size() > 1) {
@@ -68,17 +69,6 @@ namespace projects {
          abort();
       }
 
-      RP::get("Larmor.BX0", this->BX0);
-      RP::get("Larmor.BY0", this->BY0);
-      RP::get("Larmor.BZ0", this->BZ0);
-      RP::get("Larmor.VX0", this->VX0);
-      RP::get("Larmor.VY0", this->VY0);
-      RP::get("Larmor.VZ0", this->VZ0);
-      RP::get("Larmor.rho", this->DENSITY);
-      RP::get("Larmor.Temperature", this->TEMPERATURE);
-      RP::get("Larmor.maxwCutoff", this->maxwCutoff);
-      RP::get("Larmor.Scale_x", this->SCA_X);
-      RP::get("Larmor.Scale_y", this->SCA_Y);
     }
 
    Realf Larmor::fillPhaseSpace(spatial_cell::SpatialCell *cell,
@@ -137,16 +127,13 @@ namespace projects {
 
    void Larmor::calcCellParameters(spatial_cell::SpatialCell* cell,creal& t) { }
 
-    void Larmor::setProjectBField(
-       FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-       FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-       FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid
-    ) {
+   void Larmor::setProjectBField(fsgrids::perbspan perb,
+                                 fsgrids::bgbspan bgb,
+                                 fsgrids::technicalspan technical, FieldSolverGrid &fsgrid) {
       ConstantField bgField;
-      bgField.initialize(this->BX0,
-                         this->BY0,
-                         this->BZ0);
+      bgField.initialize(this->BX0, this->BY0, this->BZ0);
 
-      setBackgroundField(bgField, BgBGrid);
+      setBackgroundField(bgField, bgb, technical, fsgrid);
    }
-} //namespace projects
+} //namespace projects 
+  

@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2024-2026 University of Helsinki
+ * Copyright 2024-2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <cstdlib>
@@ -43,36 +44,26 @@ namespace projects {
 
    void verificationLarmor::addParameters() {
       typedef Readparameters RP;
-      RP::add("VerificationLarmor.BX0", "Background field value (T)", 0.0);
-      RP::add("VerificationLarmor.BY0", "Background field value (T)", 0.0);
-      RP::add("VerificationLarmor.BZ0", "Background field value (T)", 0.0);
-      RP::add("VerificationLarmor.VX0", "Bulk velocity in x", 0.0);
-      RP::add("VerificationLarmor.VY0", "Bulk velocity in y", 0.0);
-      RP::add("VerificationLarmor.VZ0", "Bulk velocity in z", 0.0);
-      RP::add("VerificationLarmor.X0", "Initial Position", 0.0);
-      RP::add("VerificationLarmor.Y0", "Initial Position", 0.0);
-      RP::add("VerificationLarmor.Z0", "Initial Position", 0.0);
-      RP::add("VerificationLarmor.rho", "Number density (m^-3)", 1.0e7);
+      RP::add<Real>("VerificationLarmor.BX0", "Background field value (T)",this->BX0,0.0);
+      RP::add<Real>("VerificationLarmor.BY0", "Background field value (T)",this->BY0,0.0);
+      RP::add<Real>("VerificationLarmor.BZ0", "Background field value (T)",this->BZ0,0.0);
+      RP::add<Real>("VerificationLarmor.VX0", "Bulk velocity in x",this->VX0,0.0);
+      RP::add<Real>("VerificationLarmor.VY0", "Bulk velocity in y",this->VY0,0.0);
+      RP::add<Real>("VerificationLarmor.VZ0", "Bulk velocity in z",this->VZ0,0.0);
+      RP::add<Real>("VerificationLarmor.X0", "Initial Position",this->X0,0.0);
+      RP::add<Real>("VerificationLarmor.Y0", "Initial Position",this->Y0,0.0);
+      RP::add<Real>("VerificationLarmor.Z0", "Initial Position",this->Z0,0.0);
+      RP::add<Real>("VerificationLarmor.rho", "Number density (m^-3)",this->DENSITY,1.0e7);
    }
 
    void verificationLarmor::getParameters() {
-      Project::getParameters();
+      // Project::getParameters();
       typedef Readparameters RP;
 
       if(getObjectWrapper().particleSpecies.size() > 1) {
          std::cerr << "The selected project does not support multiple particle populations! Aborting in " << __FILE__ << " line " << __LINE__ << std::endl;
          abort();
       }
-      RP::get("VerificationLarmor.BX0", this->BX0);
-      RP::get("VerificationLarmor.BY0", this->BY0);
-      RP::get("VerificationLarmor.BZ0", this->BZ0);
-      RP::get("VerificationLarmor.VX0", this->VX0);
-      RP::get("VerificationLarmor.VY0", this->VY0);
-      RP::get("VerificationLarmor.VZ0", this->VZ0);
-      RP::get("VerificationLarmor.X0", this->X0);
-      RP::get("VerificationLarmor.Y0", this->Y0);
-      RP::get("VerificationLarmor.Z0", this->Z0);
-      RP::get("VerificationLarmor.rho", this->DENSITY);
    }
 
    Realf verificationLarmor::fillPhaseSpace(spatial_cell::SpatialCell *cell,
@@ -147,17 +138,15 @@ namespace projects {
 
    void verificationLarmor::calcCellParameters(spatial_cell::SpatialCell* cell,creal& t) { }
 
-   void verificationLarmor::setProjectBField(
-      FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-      FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-      FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid
-   ) {
+   void verificationLarmor::setProjectBField(fsgrids::perbspan perb,
+                                             fsgrids::bgbspan bgb,
+                                             fsgrids::technicalspan technical, FieldSolverGrid &fsgrid) {
       ConstantField bgField;
       bgField.initialize(this->BX0,
                          this->BY0,
                          this->BZ0);
 
-      setBackgroundField(bgField, BgBGrid);
+      setBackgroundField(bgField, bgb, technical, fsgrid);
    }
 
 } //namespace projects

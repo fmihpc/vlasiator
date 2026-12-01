@@ -6,11 +6,11 @@
 #  * Copyright 2017-2019 University of Helsinki
 #  *
 #  * For details of usage, see the COPYING file and read the "Rules of the Road"
-#  * at http://www.physics.helsinki.fi/vlasiator/
+#  * at https://www.helsinki.fi/en/researchgroups/vlasiator
 #  *
-#  * This program is free software; you can redistribute it and/or modify
+#  * This program is free software: you can redistribute it and/or modify
 #  * it under the terms of the GNU General Public License as published by
-#  * the Free Software Foundation; either version 2 of the License, or
+#  * the Free Software Foundation, either version 3 of the License, or
 #  * (at your option) any later version.
 #  *
 #  * This program is distributed in the hope that it will be useful,
@@ -18,9 +18,8 @@
 #  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 #  * GNU General Public License for more details.
 #  *
-#  * You should have received a copy of the GNU General Public License along
-#  * with this program; if not, write to the Free Software Foundation, Inc.,
-#  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+#  * You should have received a copy of the GNU General Public License
+#  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #  */
 import numpy as np
 import math
@@ -35,18 +34,18 @@ run using "python vectorpotentialdipole_compare_with_data.py [ang]" where
 angle (given in degrees) is the polar angle of the line profile to plot.
     Plots also Vlasiator BCH profiles at different times
 
-''' 
+'''
 
 if len(sys.argv)!=1:
    line_phi = float(sys.argv[1])
 else:
    line_phi = 45.
 
-plt.switch_backend('Agg')  
+plt.switch_backend('Agg')
 
 outfilename = "./vecpotdip_compare_"+str(int(line_phi))+".png"
 
-inputLocation="/proj/vlasov/2D/BCH/bulk/"
+inputLocation="/turso/group/spacephysics/vlasiator/data/L0/2D/BCH/bulk/"
 times = [0,10,50,100,200,500]
 colors = ['r','g','b','magenta','k']
 timefulls = [str(time).rjust(7, '0') for time in times]
@@ -97,7 +96,7 @@ B2 = np.zeros([nr,3])
 B3 = np.zeros([nr,3])
 B4 = np.zeros([nr,3])
 
-for j in range(nr):      
+for j in range(nr):
    for k in range(3):
       B1[j,k] = dip.get(xv[j],yv[j],zv[j],0,k,0)
 #       B2[j,k] = dip.get_old(xv[j],yv[j],zv[j],0,k,0)
@@ -128,7 +127,7 @@ for k in range(nsubplots):
       pr_B = vf.read_variable("B", operator=coords[k],cellids=cut)
       #ax.plot(pr_Re, np.array(pr_B), c=colors[i], linestyle='-', linewidth=linewidth, label='vlsv t='+str(int(times[i]*0.5))+'s',zorder=i)
       ax.plot(pr_Re, np.array(pr_B), linestyle='-', linewidth=linewidth, label='vlsv t='+str(int(times[i]*0.5))+'s',zorder=i)
-            
+
    ax.set_xlabel(r"$r$ [$r_\mathrm{E}$]", fontsize=fontsize)
    ax.set_xlim([0,70])
    #ax.set_yscale('log', nonposy='clip')

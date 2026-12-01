@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2017-2026 University of Helsinki
+ * Copyright 2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef DATAREDUCTIONOPERATOR_H
@@ -31,6 +32,7 @@
 #include "../definitions.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "../parameters.h"
+#include "../grid.h"
 #include "../sysboundary/ionosphere.h"
 using namespace spatial_cell;
 
@@ -93,17 +95,8 @@ namespace DRO {
    class DataReductionOperatorFsGrid : public DataReductionOperator {
 
       public:
-        typedef std::function<std::vector<double>(
-                      FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-                      FsGrid< std::array<Real, fsgrids::efield::N_EFIELD>, FS_STENCIL_WIDTH> & EGrid,
-                      FsGrid< std::array<Real, fsgrids::ehall::N_EHALL>, FS_STENCIL_WIDTH> & EHallGrid,
-                      FsGrid< std::array<Real, fsgrids::egradpe::N_EGRADPE>, FS_STENCIL_WIDTH> & EGradPeGrid,
-                      FsGrid< std::array<Real, fsgrids::moments::N_MOMENTS>, FS_STENCIL_WIDTH> & momentsGrid,
-                      FsGrid< std::array<Real, fsgrids::dperb::N_DPERB>, FS_STENCIL_WIDTH> & dPerBGrid,
-                      FsGrid< std::array<Real, fsgrids::dmoments::N_DMOMENTS>, FS_STENCIL_WIDTH> & dMomentsGrid,
-                      FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-                      FsGrid< std::array<Real, fsgrids::volfields::N_VOL>, FS_STENCIL_WIDTH> & volGrid,
-                      FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid)> ReductionLambda;
+         typedef std::function<std::vector<double>(const FieldSolverData& fieldSolverData)> ReductionLambda;
+
       private:
          ReductionLambda lambda;
          std::string variableName;
@@ -115,19 +108,8 @@ namespace DRO {
          virtual bool setSpatialCell(const SpatialCell* cell);
          virtual bool reduceData(const SpatialCell* cell,char* buffer);
          virtual bool reduceDiagnostic(const SpatialCell* cell,Real * result);
-         virtual bool writeFsGridData(
-                      FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-                      FsGrid< std::array<Real, fsgrids::efield::N_EFIELD>, FS_STENCIL_WIDTH> & EGrid,
-                      FsGrid< std::array<Real, fsgrids::ehall::N_EHALL>, FS_STENCIL_WIDTH> & EHallGrid,
-                      FsGrid< std::array<Real, fsgrids::egradpe::N_EGRADPE>, FS_STENCIL_WIDTH> & EGradPeGrid,
-                      FsGrid< std::array<Real, fsgrids::moments::N_MOMENTS>, FS_STENCIL_WIDTH> & momentsGrid,
-                      FsGrid< std::array<Real, fsgrids::dperb::N_DPERB>, FS_STENCIL_WIDTH> & dPerBGrid,
-                      FsGrid< std::array<Real, fsgrids::dmoments::N_DMOMENTS>, FS_STENCIL_WIDTH> & dMomentsGrid,
-                      FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-                      FsGrid< std::array<Real, fsgrids::volfields::N_VOL>, FS_STENCIL_WIDTH> & volGrid,
-                      FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-                      const std::string& meshName, vlsv::Writer& vlsvWriter,
-                      const bool writeAsFloat=false);
+         virtual bool writeFsGridData(const FieldSolverData& fieldSolverData, const std::string& meshName,
+                                      vlsv::Writer& vlsvWriter, const bool writeAsFloat = false);
    };
 
    // Generic (lambda-based) datareducer for ionosphere grid element-centered data
@@ -247,6 +229,39 @@ namespace DRO {
       int mpiRank;
    };
 
+   class MLPepochs: public DataReductionOperator {
+   public:
+      MLPepochs(cuint popID);
+      virtual ~MLPepochs();
+      virtual bool getDataVectorInfo(std::string& dataType,unsigned int& dataSize,unsigned int& vectorSize) const;
+      virtual std::string getName() const;
+      virtual bool reduceData(const SpatialCell* cell,char* buffer);
+      virtual bool setSpatialCell(const SpatialCell* cell);
+      virtual bool reduceDiagnostic(const SpatialCell* cell,Real* buffer);
+
+   protected:
+      uint32_t epochs;
+      uint popID;
+      std::string popName;
+   };
+
+   class MLPerror: public DataReductionOperator {
+   public:
+      MLPerror(cuint popID);
+      virtual ~MLPerror();
+      virtual bool getDataVectorInfo(std::string& dataType,unsigned int& dataSize,unsigned int& vectorSize) const;
+      virtual std::string getName() const;
+      virtual bool reduceData(const SpatialCell* cell,char* buffer);
+      virtual bool setSpatialCell(const SpatialCell* cell);
+      virtual bool reduceDiagnostic(const SpatialCell* cell,Real* buffer);
+
+   protected:
+      float error;
+      uint popID;
+      std::string popName;
+   };
+
+
    class BoundaryType: public DataReductionOperator {
    public:
       BoundaryType();
@@ -351,6 +366,62 @@ namespace DRO {
    protected:
       Real averageVX, averageVY, averageVZ;
       Real PTensor[3];
+      uint popID;
+      std::string popName;
+   };
+
+   class VariableEntropy: public DataReductionOperator {
+   public:
+      VariableEntropy(cuint popID);
+      virtual ~VariableEntropy();
+
+      virtual bool getDataVectorInfo(std::string& dataType,unsigned int& dataSize,unsigned int& vectorSize) const;
+      virtual std::string getName() const;
+      virtual bool reduceData(const SpatialCell* cell,char* buffer);
+      virtual bool setSpatialCell(const SpatialCell* cell);
+
+   protected:
+      Real Entropy;
+      uint popID;
+      std::string popName;
+   };
+
+   class VariableRelativeEntropy: public DataReductionOperator {
+   public:
+      VariableRelativeEntropy(cuint popID);
+      virtual ~VariableRelativeEntropy();
+
+      virtual bool getDataVectorInfo(std::string& dataType,unsigned int& dataSize,unsigned int& vectorSize) const;
+      virtual std::string getName() const;
+      virtual bool reduceData(const SpatialCell* cell,char* buffer);
+      virtual bool setSpatialCell(const SpatialCell* cell);
+
+   protected:
+      Real speciesMass;
+      Real density;
+      Real averageVX, averageVY, averageVZ;
+      Real Temperature[3];
+      Real RelativeEntropy;
+      uint popID;
+      std::string popName;
+   };
+
+   class VariableNonMaxwellianess: public DataReductionOperator {
+   public:
+      VariableNonMaxwellianess(cuint popID);
+      virtual ~VariableNonMaxwellianess();
+
+      virtual bool getDataVectorInfo(std::string& dataType,unsigned int& dataSize,unsigned int& vectorSize) const;
+      virtual std::string getName() const;
+      virtual bool reduceData(const SpatialCell* cell,char* buffer);
+      virtual bool setSpatialCell(const SpatialCell* cell);
+
+   protected:
+      Real speciesMass;
+      Real density;
+      Real averageVX, averageVY, averageVZ;
+      Real Temperature[3];
+      Real NonMaxwellianess;
       uint popID;
       std::string popName;
    };
@@ -598,7 +669,7 @@ namespace DRO {
       std::string popName;
       int nBins;
    };
-      
+
    // Precipitation directional differential number flux (along line)
    class VariablePrecipitationLineDiffFlux: public DataReductionOperatorHasParameters {
    public:

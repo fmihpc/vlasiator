@@ -1,13 +1,14 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2020-2025 University of Helsinki
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
 
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +16,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
 
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef PARAMETERS_H
@@ -84,6 +84,9 @@ struct Parameters {
    static std::vector<Real> systemWriteTimeInterval; /*!< Interval in simusecond for output for each class*/
    static std::vector<int>
        systemWriteDistributionWriteStride; /*!< Every this many cells write out their velocity space in each class. */
+   static bool systemWriteDistributionCompressed; /*Will apply ASTERIX compression to VDFs in bulk files*/
+   static bool systemWriteRestartCompressed;      /*Will apply ASTERIX compression to VDFs in restart files*/
+   static bool systemWriteRecoveryCompressed;     /*Will apply ASTERIX compression to VDFs in recovery files*/
    static std::vector<int>
        systemWriteDistributionWriteXlineStride; /*!< Every this many lines of cells along the x direction write out
                                                    their velocity space in each class. */
@@ -160,6 +163,9 @@ struct Parameters {
 
    static std::string loadBalanceAlgorithm; /*!< Algorithm to be used for load balance.*/
    static std::map<std::string, std::string> loadBalanceOptions;  // Other Load balancing options
+   
+   static std::vector<std::string> loadBalanceKeys;
+   static std::vector<std::string> loadBalanceValues;
    static uint rebalanceInterval;           /*!< Load rebalance interval (steps). */
    static bool prepareForRebalance; /**< If true, propagators should measure their time consumption in preparation
                                      * for mesh repartitioning.*/
@@ -238,10 +244,35 @@ struct Parameters {
    static int PADmubins; // Number of bins in mu for pitch-angle diffusion
    static std::string PADnu0; // Path to txt file for nu0
    static Realf PADfudge; // Fudge factore for diffusion   
+   static std::vector<std::string> mpiioKeysWrite;
+   static std::vector<std::string> mpiioValuesWrite;
+   static std::vector<std::string> mpiioKeysRestartRead;
+   static std::vector<std::string> mpiioValuesRestartRead;
+   static std::vector<std::string> mpiioKeysRestartWrite;
+   static std::vector<std::string> mpiioValuesRestartWrite;
 
-   static std::array<FsGridTools::Task_t,3> manualFsGridDecomposition;
-   static std::array<FsGridTools::Task_t,3> overrideReadFsGridDecomposition;
-   
+   static std::array<fsgrid::Task_t,3> manualFsGridDecomposition;
+   static std::array<fsgrid::Task_t,3> overrideReadFsGridDecomposition;
+   //Asterix  VDF Compression
+   enum ASTERIX_COMPRESSION_METHODS{
+           NONE,
+           ZFP,
+           OCTREE,
+           MLP,
+           MLP_MULTI,
+   };
+   static std::string mlpLayer;
+   static std::vector<std::size_t> mlp_arch; /* Hidden Layers in fMLP*/
+   static std::size_t mlp_fourier_order;       /* Maximum fourier order in fMLP */
+   static std::size_t mlp_max_epochs;
+   static Real compression_interval;
+   static Real mlp_tollerance;
+   static std::size_t max_vdfs_per_nn;
+   static Real octree_tolerance;
+   static bool doCompress;
+   static std::string method_str;
+   static ASTERIX_COMPRESSION_METHODS vdf_compression_method;
+
    static bool computeCurvature; /*<! Boolean flag, if true the curvature of magnetic field is computed. */
 
    /*! \brief Add the global parameters.

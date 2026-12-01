@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2022-2024 University of Helsinki
+ * Copyright 2024-2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef INFLOW_H
@@ -60,52 +61,50 @@ public:
    //virtual void getParameters() = 0;
 
    virtual void initSysBoundary(creal& t, Project& project) override;
-   virtual void assignSysBoundary(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
-                               FsGrid<fsgrids::technical, FS_STENCIL_WIDTH>& technicalGrid) override;
    virtual void applyInitialState(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
-                                  FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-                                  FsGrid<std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH>& perBGrid,
-                                  FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& BgBGrid,
-                                  Project& project) override;
+                                  fsgrids::technicalspan technical, FieldSolverGrid& fsgrid,
+                                  fsgrids::perbspan perb,
+                                  fsgrids::bgbspan bgb, Project& project) override;
    virtual void updateState(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
-                            FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-                            FsGrid<std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH>& perBGrid,
-                            FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& BgBGrid,
-                            creal t) override;
-   virtual Real
-   fieldSolverBoundaryCondMagneticField(FsGrid<std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH>& bGrid,
-                                        FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& bgbGrid,
-                                        FsGrid<fsgrids::technical, FS_STENCIL_WIDTH>& technicalGrid, cint i, cint j,
-                                        cint k, creal dt, cuint component) override;
+                            fsgrids::technicalspan technical, FieldSolverGrid& fsgrid,
+                            fsgrids::perbspan perb,
+                            fsgrids::bgbspan bgb, creal t) override;
+   virtual Real fieldSolverBoundaryCondMagneticField(fsgrids::perbspan b,
+                                                     fsgrids::constbgbspan bgb,
+                                                     fsgrids::consttechnicalspan technical,
+                                                     const std::array<Real, 3>& gridSpacing,
+                                                     const std::array<fsgrid::FsSize_t, 3>& globalCoordinates,
+                                                     const fsgrid::FsStencil& stencil, cuint component) override;
+   virtual void fieldSolverBoundaryCondElectricField(fsgrids::efieldspan e,
+                                                     const fsgrid::FsStencil& stencil, cuint component) override;
+   virtual void fieldSolverBoundaryCondHallElectricField(fsgrids::ehallspan ehall,
+                                                         const fsgrid::FsStencil& stencil, cuint component) override;
    virtual void
-   fieldSolverBoundaryCondElectricField(FsGrid<std::array<Real, fsgrids::efield::N_EFIELD>, FS_STENCIL_WIDTH>& EGrid,
-                                        cint i, cint j, cint k, cuint component) override;
-   virtual void
-   fieldSolverBoundaryCondHallElectricField(FsGrid<std::array<Real, fsgrids::ehall::N_EHALL>, FS_STENCIL_WIDTH>& EHallGrid,
-                                            cint i, cint j, cint k, cuint component) override;
-   virtual void fieldSolverBoundaryCondGradPeElectricField(
-       FsGrid<std::array<Real, fsgrids::egradpe::N_EGRADPE>, FS_STENCIL_WIDTH>& EGradPeGrid, cint i, cint j, cint k,
-       cuint component) override;
-   virtual void fieldSolverBoundaryCondDerivatives(
-       FsGrid<std::array<Real, fsgrids::dperb::N_DPERB>, FS_STENCIL_WIDTH>& dPerBGrid,
-       FsGrid<std::array<Real, fsgrids::dmoments::N_DMOMENTS>, FS_STENCIL_WIDTH>& dMomentsGrid, cint i, cint j, cint k,
-       cuint RKCase, cuint component) override;
-   virtual void
-   fieldSolverBoundaryCondBVOLDerivatives(FsGrid<std::array<Real, fsgrids::volfields::N_VOL>, FS_STENCIL_WIDTH>& volGrid,
-                                          cint i, cint j, cint k, cuint component) override;
+   fieldSolverBoundaryCondGradPeElectricField(fsgrids::egradpespan EGradPe,
+                                              const fsgrid::FsStencil& stencil, cuint component) override;
+   virtual void fieldSolverBoundaryCondDerivatives(fsgrids::dperbspan dperb,
+                                                   fsgrids::dmomentsspan dmoments,
+                                                   const fsgrid::FsStencil& stencil, cuint RKCase,
+                                                   cuint component) override;
+   virtual void fieldSolverBoundaryCondBVOLDerivatives(fsgrids::volspan vols,
+                                                       const fsgrid::FsStencil& stencil, cuint component) override;
    virtual void vlasovBoundaryCondition(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                                         const CellID& cellID, const uint popID, const bool doCalcMomentsV) override;
    virtual void getFaces(bool* faces) override;
-   virtual std::string getName() const override = 0;
-   virtual uint getIndex() const override = 0;
+   virtual std::string getName() const override {
+      std::cerr << "ERROR: base class Inflow::getParameters called!" << std::endl;
+      return "ERROR";
+   }
+   virtual uint getIndex() const = 0; // {
+   //   std::cerr << "ERROR: base class Inflow::getIndex called!" << std::endl;
+   //   return sysboundarytype::N_SYSBOUNDARY_CONDITIONS;
+//   }
 
 protected:
-   /*! Array of bool telling which faces are going to be processed by the boundary condition.*/
-   bool facesToProcess[6];
    /*! Array of template spatial cells replicated over the corresponding
     * simulation volume face. Only the template for an active face is actually
     * being touched at all by the code. */
-   spatial_cell::SpatialCell templateCells[6];
+   std::vector<spatial_cell::SpatialCell> templateCells;
    Real templateB[6][3];
    /*! Time interval for applying the dynamic BC. */
    Real tInterval;
@@ -114,20 +113,23 @@ protected:
    /*! List of faces on which inflow boundary conditions are to be applied ([xyz][+-]). */
    std::vector<std::string> faceList;
    std::vector<InflowSpeciesParameters> speciesParams;
+   std::vector<InflowSpeciesParameters*> speciesParamsRead;
    std::vector<std::vector<Real>> loadFile(const char* file, unsigned int nParams);
 
    void loadInputData(const uint popID);
    void interpolate(const int inputDataIndex, const uint popID, creal t, Real* outputData);
    void generateTemplateCells(creal t);
    virtual void generateTemplateCell(spatial_cell::SpatialCell& templateCell, Real (&B)[3], int inputDataIndex,
-                                     creal t) = 0;
+                                     creal t) {
+      std::cerr << "ERROR: base class Inflow::generateTemplateCell called!" << std::endl;
+   }
    void setCellsFromTemplate(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid, const uint popID);
    void setBFromTemplate(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
-                         FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid,
-                         FsGrid<std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH>& perBGrid,
-                         FsGrid<std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH>& BgBGrid,
+                         fsgrids::perbspan perb,
+                         fsgrids::bgbspan bgb,
+                         fsgrids::technicalspan technical,
+                         FieldSolverGrid &fsgrid,
                          const bool resetSolved);
-
 };
 } // namespace SBC
 

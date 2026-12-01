@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2017-2026 University of Helsinki
+ * Copyright 2024-2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <cstdlib>
@@ -57,30 +58,23 @@ namespace projects {
 
    void test_fp::addParameters(void){
       typedef Readparameters RP;
-      RP::add("test_fp.V0", "Velocity magnitude (m/s)", 1.0e6);
-      RP::add("test_fp.B0", "Magnetic field value in the non-zero patch (T)", 1.0e-9);
-      RP::add("test_fp.rho", "Number density (m^-3)", 1.0e7);
-      RP::add("test_fp.Temperature", "Temperature (K)", 1.0e-6);
-      RP::add("test_fp.angle", "Orientation of the propagation expressed in pi/4", 0.0);
-      RP::add("test_fp.Bdirection", "Direction of the magnetic field (0:x, 1:y, 2:z, 3:all)", 0);
-      RP::add("test_fp.shear", "Add a shear (if false, V=0.5 everywhere).", true);
+      RP::add<Real>("test_fp.V0", "Velocity magnitude (m/s)",this->V0,1.0e6);
+      RP::add<Real>("test_fp.B0", "Magnetic field value in the non-zero patch (T)",this->B0,1.0e-9);
+      RP::add<Real>("test_fp.rho", "Number density (m^-3)",this->DENSITY,1.0e7);
+      RP::add<Real>("test_fp.Temperature", "Temperature (K)",this->TEMPERATURE,1.0e-6);
+      RP::add<Real>("test_fp.angle", "Orientation of the propagation expressed in pi/4",this->ALPHA,0.0);
+      RP::add<int>("test_fp.Bdirection", "Direction of the magnetic field (0:x, 1:y, 2:z, 3:all)",this->CASE,0);
+      RP::add<bool>("test_fp.shear", "Add a shear (if false, V=0.5 everywhere).",this->shear,true);
    }
 
    void test_fp::getParameters(void){
-      Project::getParameters();
+      // Project::getParameters();
       typedef Readparameters RP;
 
       if(getObjectWrapper().particleSpecies.size() > 1) {
          std::cerr << "The selected project does not support multiple particle populations! Aborting in " << __FILE__ << " line " << __LINE__ << std::endl;
          abort();
       }
-      RP::get("test_fp.B0", this->B0);
-      RP::get("test_fp.V0", this->V0);
-      RP::get("test_fp.rho", this->DENSITY);
-      RP::get("test_fp.Temperature", this->TEMPERATURE);
-      RP::get("test_fp.angle", this->ALPHA);
-      RP::get("test_fp.Bdirection", this->CASE);
-      RP::get("test_fp.shear", this->shear);
    }
 
    Real test_fp::sign(creal value) const {
@@ -172,83 +166,87 @@ namespace projects {
       return value;
    }
 
-   void test_fp::setProjectBField(
-      FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-      FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-      FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid
-   ) {
-      setBackgroundFieldToZero(BgBGrid);
+   void test_fp::setProjectBField(fsgrids::perbspan perb,
+                                  fsgrids::bgbspan bgb,
+                                  fsgrids::technicalspan technical, FieldSolverGrid &fsgrid) {
+      setBackgroundFieldToZero(fsgrid, technical, bgb);
 
       if(!P::isRestart) {
-         auto localSize = perBGrid.getLocalSize().data();
+         const Real areaFactor = 1.0;
 
-         creal dx = perBGrid.DX * 3.5;
-         creal dy = perBGrid.DY * 3.5;
-         creal dz = perBGrid.DZ * 3.5;
+         const auto B0_l = this->B0; // local copies for lambda capture
+         const auto CASE_l = this->CASE;
 
-         Real areaFactor = 1.0;
+         fsgrid.parallel_for([](int timerId) -> phiprof::Timer { return phiprof::Timer{timerId}; },
+                             phiprof::initializeTimer("setProjectBField-loop"), technical,
+                             [=](const fsgrid::Coordinates &coordinates, const fsgrid::FsStencil& stencil, cuint sysBoundaryFlag, cuint sysBoundaryLayer) {
+            const std::array<Real, 3> xyz = coordinates.getPhysicalCoords(stencil.i, stencil.j, stencil.k);
+            const std::array<Real, 3> gridSpacing = coordinates.physicalGridSpacing;
+            auto& cell = perb[stencil.ooo()];
 
-         #pragma omp parallel for collapse(3)
-         for (FsGridTools::FsIndex_t i = 0; i < localSize[0]; ++i) {
-            for (FsGridTools::FsIndex_t j = 0; j < localSize[1]; ++j) {
-               for (FsGridTools::FsIndex_t k = 0; k < localSize[2]; ++k) {
-                  const std::array<Real, 3> xyz = perBGrid.getPhysicalCoords(i, j, k);
-                  std::array<Real, fsgrids::bfield::N_BFIELD>* cell = perBGrid.get(i, j, k);
+            creal dx = gridSpacing[0] * 3.5;
+            creal dy = gridSpacing[1] * 3.5;
+            creal dz = gridSpacing[2] * 3.5;
+            creal x = xyz[0] + 0.5 * gridSpacing[0];
+            creal y = xyz[1] + 0.5 * gridSpacing[1];
+            creal z = xyz[2] + 0.5 * gridSpacing[2];
 
-                  creal x = xyz[0] + 0.5 * perBGrid.DX;
-                  creal y = xyz[1] + 0.5 * perBGrid.DY;
-                  creal z = xyz[2] + 0.5 * perBGrid.DZ;
-
-                  switch (this->CASE) {
-                     case BXCASE:
-                        cell->at(fsgrids::bfield::PERBX) = 0.1 * this->B0 * areaFactor;
-                        //areaFactor = (CellParams::DY * CellParams::DZ) / (dy * dz);
-                        if (y >= -dy && y <= dy)
-                           if (z >= -dz && z <= dz)
-                              cell->at(fsgrids::bfield::PERBX) = this->B0 * areaFactor;
-                        break;
-                     case BYCASE:
-                        cell->at(fsgrids::bfield::PERBY) = 0.1 * this->B0 * areaFactor;
-                        //areaFactor = (CellParams::DX * CellParams::DZ) / (dx * dz);
-                        if (x >= -dx && x <= dx)
-                           if (z >= -dz && z <= dz)
-                              cell->at(fsgrids::bfield::PERBY) = this->B0 * areaFactor;
-                        break;
-                     case BZCASE:
-                        cell->at(fsgrids::bfield::PERBZ) = 0.1 * this->B0 * areaFactor;
-                        //areaFactor = (CellParams::DX * CellParams::DY) / (dx * dy);
-                        if (x >= -dx && x <= dx)
-                           if (y >= -dy && y <= dy)
-                              cell->at(fsgrids::bfield::PERBZ) = this->B0 * areaFactor;
-                        break;
-                     case BALLCASE:
-                        cell->at(fsgrids::bfield::PERBX) = 0.1 * this->B0 * areaFactor;
-                        cell->at(fsgrids::bfield::PERBY) = 0.1 * this->B0 * areaFactor;
-                        cell->at(fsgrids::bfield::PERBZ) = 0.1 * this->B0 * areaFactor;
-
-                        //areaFactor = (CellParams::DX * CellParams::DY) / (dx * dy);
-
-                        if (y >= -dy && y <= dy)
-                           if (z >= -dz && z <= dz)
-                              cell->at(fsgrids::bfield::PERBX) = this->B0 * areaFactor;
-                        if (x >= -dx && x <= dx)
-                           if (z >= -dz && z <= dz)
-                              cell->at(fsgrids::bfield::PERBY) = this->B0 * areaFactor;
-                        if (x >= -dx && x <= dx)
-                           if (y >= -dy && y <= dy)
-                              cell->at(fsgrids::bfield::PERBZ) = this->B0 * areaFactor;
-                        break;
+            switch (CASE_l) {
+               case BXCASE:
+                  cell[fsgrids::bfield::PERBX] = 0.1 * B0_l * areaFactor;
+                  if (y >= -dy && y <= dy) {
+                     if (z >= -dz && z <= dz) {
+                        cell[fsgrids::bfield::PERBX] = B0_l * areaFactor;
+                     }
                   }
-               }
+                  break;
+               case BYCASE:
+                  cell[fsgrids::bfield::PERBY] = 0.1 * B0_l * areaFactor;
+                  if (x >= -dx && x <= dx) {
+                     if (z >= -dz && z <= dz) {
+                        cell[fsgrids::bfield::PERBY] = B0_l * areaFactor;
+                     }
+                  }
+                  break;
+               case BZCASE:
+                  cell[fsgrids::bfield::PERBZ] = 0.1 * B0_l * areaFactor;
+                  if (x >= -dx && x <= dx) {
+                     if (y >= -dy && y <= dy) {
+                        cell[fsgrids::bfield::PERBZ] = B0_l * areaFactor;
+                     }
+                  }
+                  break;
+               case BALLCASE:
+                  cell[fsgrids::bfield::PERBX] = 0.1 * B0_l * areaFactor;
+                  cell[fsgrids::bfield::PERBY] = 0.1 * B0_l * areaFactor;
+                  cell[fsgrids::bfield::PERBZ] = 0.1 * B0_l * areaFactor;
+
+                        
+                  if (y >= -dy && y <= dy) {
+                     if (z >= -dz && z <= dz) {
+                        cell[fsgrids::bfield::PERBX] = B0_l * areaFactor;
+                     }
+                  }
+                  if (x >= -dx && x <= dx) {
+                     if (z >= -dz && z <= dz) {
+                        cell[fsgrids::bfield::PERBY] = B0_l * areaFactor;
+                     }
+                  }
+                  if (x >= -dx && x <= dx) {
+                     if (y >= -dy && y <= dy) {
+                        cell[fsgrids::bfield::PERBZ] = B0_l * areaFactor;
+                     }
+                  }
+                  break;
             }
-         }
+         });
       }
    }
 
    void test_fp::calcCellParameters(spatial_cell::SpatialCell* cell,creal& t) {
-
+      
    }
-
+   
    vector<std::array<Real, 3>> test_fp::getV0(
       creal x,
       creal y,
@@ -259,7 +257,7 @@ namespace projects {
       const uint popID
    ) const {
       vector<std::array<Real, 3>> centerPoints;
-
+      
       Real VX=0.0,VY=0.0,VZ=0.0;
       if (this->shear == true)
       {
@@ -297,7 +295,7 @@ namespace projects {
           case BXCASE:
             VX = 0.0;
             VY = cos(this->ALPHA) * 0.5;
-            VZ = sin(this->ALPHA) * 0.5;
+            VZ = sin(this->ALPHA) * 0.5; 
             break;
           case BYCASE:
             VX = sin(this->ALPHA) * 0.5;
@@ -316,16 +314,16 @@ namespace projects {
             break;
          }
       }
-
+      
       VX *= this->V0 * 2.0;
       VY *= this->V0 * 2.0;
       VZ *= this->V0 * 2.0;
-
+      
       std::array<Real, 3> point {{VX, VY, VZ}};
       centerPoints.push_back(point);
       return centerPoints;
    }
-
+   
    vector<std::array<Real, 3>> test_fp::getV0(
       creal x,
       creal y,
@@ -333,11 +331,11 @@ namespace projects {
       const uint popID
    ) const {
       vector<std::array<Real, 3>> centerPoints;
-
+      
       creal dx = 0.0;
       creal dy = 0.0;
       creal dz = 0.0;
-
+      
       return this->getV0(x,y,z,dx,dy,dz,popID);
    }
 

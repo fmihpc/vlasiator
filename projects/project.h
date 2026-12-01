@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2017-2024 University of Helsinki
+ * Copyright 2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,19 +17,18 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #ifndef PROJECT_H
 #define PROJECT_H
 
-#include <random>
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
+#include "fsgrid.hpp"
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
-#include "fsgrid.hpp"
+#include <random>
 
 namespace projects {
 
@@ -78,7 +79,9 @@ namespace projects {
       virtual ~Project();
       
       /*! Register parameters that should be read in. */
-      static void addParameters();
+      virtual void addParameters()=0;
+
+      void addCommonParameters();
       
       virtual Real getCorrectNumberDensity(spatial_cell::SpatialCell* cell,const uint popID) const;
       
@@ -89,27 +92,23 @@ namespace projects {
       virtual bool initialize();
       
       /*! Perform some operation at each time step in the main program loop. */
-      virtual void hook(
-         cuint& stage,
-         const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
-         FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid
-      ) const;
-      
+      virtual void hook(cuint& stage, const dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                        fsgrids::perbspan perb,
+                        fsgrids::technicalspan technical, FieldSolverGrid &fsgrid) const;
+
       bool initialized();
       
       /** Set the background and perturbed magnetic fields for this project.
        * \param perBGrid Grid on which values of the perturbed field can be set if needed.
        * \param BgBGrid Grid on which values for the background field can be set if needed, e.g. using the background field functions.
-       * \param technicalGrid Technical fsgrid, available if some of its data is necessary.
+       * \param technical Technical fsgrid, available if some of its data is necessary.
        * 
        * \sa setBackgroundField, setBackgroundFieldToZero
        */
-      virtual void setProjectBField(
-         FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-         FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-         FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid
-      );
-      
+      virtual void setProjectBField(fsgrids::perbspan perb,
+                                    fsgrids::bgbspan bgb,
+                                    fsgrids::technicalspan technical, FieldSolverGrid &fsgrid);
+
       /*! Setup data structures for subsequent setCell calls.
        * This will most likely be empty for most projects, except for some advanced
        * data juggling ones (like restart from a subset of a larger run)
@@ -148,7 +147,6 @@ namespace projects {
        * \param mpiGrid grid to filter
        */
       virtual bool filterRefined( dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid ) const;
-
     protected:
       /*! \brief Prepares a  list of blocks to loop through when initialising.
        * 
@@ -223,8 +221,8 @@ namespace projects {
        */
       void setRandomCellSeed(spatial_cell::SpatialCell* cell, std::default_random_engine& randGen) const;
       
-    private:
       uint seed;
+    private:
       static char rngStateBuffer[256];
 
       bool baseClassInitialized;                      /**< If true, base class has been initialized.*/

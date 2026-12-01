@@ -1,284 +1,527 @@
-#!/usr/bin/python
-# -*- coding: latin-1 -*-
-import numpy
-import matplotlib.pyplot
-import math
-#matplotlib.pyplot.clf()
-# Importing binary
-print "Loading input data..."
-Real = numpy.fromfile('Angle_1.570796_l1e8_B1e-9_Hall_perByt.bin', numpy.double, -1, '')
-print "Loading done."
-# Using the last two numbers for format
-#lines = int(Real[Real.size - 2])
-#cols = int(Real[Real.size - 1])
-cols = 2000
-lines = Real.size / cols
-# Dropping the last two numbers, putting the stream into array shape
-Real.resize(lines, cols)
-# Truncating the first line away
-#Real = Real[1:lines][:]
-#lines -= 1
-# Set range
-Real = Real[range(0,25000)][:]
-lines = 25000
+#!/usr/bin/env python3
+import glob
+import numpy as np
+import analysator
+import matplotlib.pyplot as plt
+import os
+import sys
 
-print "Dataset dimensions are ", Real.shape
+# parse command line
+if len(sys.argv) > 1:
+    dirname = sys.argv[1]
+else:
+    dirname = "."
 
-#imshow(Real[0:1000,0:10000])
-#colorbar()
-#show()
+# load environment
+ptinteractive = int(os.environ.get('PTNOINTERACTIVE', '0')) == 0
+have_latex    = int(os.environ.get('PTNOLATEX',       '0')) == 0
 
-# Windowing
-print "Windowing data..."
-window = numpy.hamming(lines).reshape(lines, 1)
+# set up tqdm or a replacement
+if ptinteractive: # interactive mode
+    try:
+        from tqdm import tqdm
+        have_tqdm = True
+    except ImportError:
+        print("WARNING: Could not import tqdm")
+        have_tqdm = False
+else:
+    have_tqdm = False
+if not have_tqdm:
+    tqdm = lambda x : x
 
-#for i in range(cols):
-Real *= window
-print "Windowing done."
+# Configure windowing, can be "none", "spatial", "temporal" or "both"
+do_windowing="both"
 
-# Partial plotting
-k_start = 1
-k_end = 500
-w_start = 0
-w_end = 500
+# bunch of natural constants
+class SI:
+    e = 1.6022e-19 #C
+    mp = 1.6726e-27 #kg
+    me = 9.1094e-31 #kg
+    eps0 = 8.8542e-12 # F/m
+    mu0 = 4.*np.pi*1e-7 # H/m
+    kB = 1.3807e-23 # J/K
+    c = 2.9979e8 # m/s
 
-# WHAMP
-#whamp_f_list = arange(0.1,50.1,0.5)
-plotWHAMP = 1 # 0: skip WHAMP; 1: plot WHAMP
-whamp_f_list = (0.1,0.2,0.3,0.4,0.5,0.9,1.1,1.2,5.1,6.1,7.1,8.1,9.1,10.1)
-#whamp_f_list = [0.1,0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.1,20.1,50.1,100.1]
-#whamp_f_list = [1.1,2.1,10.1,25.1,50.1,75.1,100.1,150.1,200.1,250.1,500.1,750.1,1000.1,1250.1]
+# Be clever about ignorable dimensions
+def auto_squeeze(array):
+        if len(array.shape) == 4:
+            return np.average(array, axis=(1,2))
+        elif len(array.shape) == 3:
+            return np.average(array, axis=1)
+        else:
+            return array
 
-# Parameters
-length = 1e8
-ncells = cols
-dx = length/ncells
-dt = 0.025
-Temperature = 1.0e5 # K
-electronTemperature = 1.0e-3 # eV, for WHAMP only
-B0 = 1.0e-9
-density = 1.0e4
-angle = 1.570796
+# find timesteps that are present. Maybe we should outsource that to analysator
+timesteps = []
+for filename in glob.glob(dirname+"/bulk*vlsv"):
+    parts = filename.split("/")[-1].split(".")
+    if len(parts) == 3:
+        timesteps.append(int(parts[1]))
+timesteps.sort()
+tsize = len(timesteps)
 
-# Constants
-c = 299792458.0
-kb = 1.3806505e-23
-mp = 1.67262171e-27
-me = 9.1093826e-31
-q = 1.60217653e-19
-mu0 = 4*math.pi*1.0e-7
-epsilon0 = 8.85418781762e-12
-gamma = 5.0/3.0
-eV = 1.60217733e-19 # J
+# collection of output quantities present in the files
+variablename = {}
+variableunit = {}
+variables = {}
 
-v_th = math.sqrt(2.0*kb * Temperature / mp)
-r_Larmor = mp * v_th / (q * B0)
-w_ci = q*B0/mp
+# Analyze first timestep
+for i,t in enumerate(timesteps[:1]):
+    #f = analysator.vlsvfile.VlsvReader(dirname+"/bulk."+"{:07d}".format(t)+".vlsv", fsGridDecomposition=[1,1,1])
+    f = analysator.vlsvfile.VlsvReader(dirname+"/bulk."+"{:07d}".format(t)+".vlsv")
 
-print "Starting FFT..."
-Fourier = numpy.fft.rfft2(Real)
-print "FFT done."
+    [xsize, ysize, zsize] = map(int,f.get_fsgrid_mesh_size()) # uint64t makes some other stuff unhappy
 
-dk = 2.0*math.pi / (cols * dx)
-kaxis = dk * numpy.arange(cols) * r_Larmor
+    if f.check_variable("fg_b"):
+        fg_b = f.read_fsgrid_variable("fg_b")
+        if len(fg_b.shape) == 2:
+            B0vec = np.array([np.average(fg_b[:,0]), np.average(fg_b[:,1]), np.average(fg_b[:,2])])
+        elif len(fg_b.shape) == 3:
+            B0vec = np.array([np.average(fg_b[:,:,0]), np.average(fg_b[:,:,1]), np.average(fg_b[:,:,2])])
+        elif len(fg_b.shape) == 4:
+            B0vec = np.array([np.average(fg_b[:,:,:,0]), np.average(fg_b[:,:,:,1]), np.average(fg_b[:,:,:,2])])
+        have_B = True
+        if have_latex:
+            variablename["B"] = f.read_variable_info("fg_b").latex
+            variableunit["B"] = f.read_variable_info("fg_b").latexunits
+        else:
+            variablename["B"] = "B"
+            variableunit["B"] = f.read_variable_info("fg_b").units
+    else:
+        B0 = [0., 0., 0.]
+        have_B = False
 
-dw = 2.0*math.pi / (lines * dt)
-waxis= dw * numpy.arange(lines) / w_ci
+    B0 = np.sqrt(np.sum(B0vec**2))
 
-matplotlib.rcParams.update({'font.size': 22})
-matplotlib.rcParams.update({'lines.linewidth': 2})
-matplotlib.rcParams.update({'axes.linewidth': 2})
-matplotlib.rcParams.update({'xtick.major.size': 8})
-matplotlib.rcParams.update({'ytick.major.size': 8})
-matplotlib.rcParams.update({'lines.markeredgewidth': 2})
-#matplotlib.rcParams.update({'figure.facecolor': 'w'})
-#matplotlib.rcParams.update({'figure.edgecolor': 'k'})
-#matplotlib.rcParams.update({'figure.figsize': 20, 12})
-#matplotlib.rcParams.update({'figure.dpi': 150})
+    if f.check_variable("fg_e"):
+        have_E = True
+        if have_latex:
+            variablename["E"] = f.read_variable_info("fg_e").latex
+            variableunit["E"] = f.read_variable_info("fg_e").latexunits
+        else:
+            variablename["E"] = "E"
+            variableunit["E"] = f.read_variable_info("fg_e").units
+    else:
+        have_E = False
 
-fig = matplotlib.pyplot.figure(num=None, facecolor='w', edgecolor='k')
-fig.set_size_inches(10.0, 10.0)
-fig.set_dpi(150)
+    if f.check_variable("vg_eje"):
+        have_Eje = True
+        if have_latex:
+            variablename["Eje"] = f.read_variable_info("vg_eje").latex
+            variableunit["Eje"] = f.read_variable_info("vg_eje").latexunits
+        else:
+            variablename["Eje"] = "Eje"
+            variableunit["Eje"] = f.read_variable_info("vg_eje").units
+    else:
+        have_Eje = False
 
-axes = matplotlib.pyplot.subplot(111)
-matplotlib.pyplot.subplots_adjust(left=0.1, right=0.9, bottom=0.1, top=0.95)
+    if f.check_variable("electron/vg_rho"):
+        have_ne = True
+        if have_latex:
+            variablename["ne"] = f.read_variable_info("electron/vg_rho").latex
+            variableunit["ne"] = f.read_variable_info("electron/vg_rho").latexunits
+            variablename["deltane"] = r"$\Delta n_e$"
+            variableunit["deltane"] = f.read_variable_info("electron/vg_rho").latexunits
+        else:
+            variablename["ne"] = "n_e"
+            variableunit["ne"] = f.read_variable_info("electron/vg_rho").units
+            variablename["deltane"] = "n_e - n0"
+            variableunit["deltane"] = f.read_variable_info("electron/vg_rho").units
+    else:
+        have_ne = False
 
-matplotlib.pyplot.imshow(numpy.log10(numpy.abs(Fourier[w_start:w_end, k_start:k_end])), extent=[kaxis[k_start], kaxis[k_end], waxis[w_start], waxis[w_end]], origin='lower', aspect=0.2, interpolation='Nearest')
-matplotlib.pyplot.colorbar(shrink=0.9)
+    if f.check_variable("proton/vg_rho"):
+        have_ni = True
+        if have_latex:
+            variablename["ni"] = f.read_variable_info("proton/vg_rho").latex
+            variableunit["ni"] = f.read_variable_info("proton/vg_rho").latexunits
+            variablename["deltani"] = r"$\Delta n_i$"
+            variableunit["deltani"] = f.read_variable_info("proton/vg_rho").latexunits
+        else:
+            variablename["ni"] = "n_i"
+            variableunit["ni"] = f.read_variable_info("proton/vg_rho").units
+            variablename["deltani"] = "n_i - n0"
+            variableunit["deltani"] = f.read_variable_info("proton/vg_rho").units
+    else:
+        have_ni = False
 
-# Alfv\'en wave
-vA = B0 / math.sqrt(mu0*density*mp)
-#kaxis2 = kaxis.*kaxis;
-#kaxis4 = kaxis2.*kaxis2;
-#de2 = 5314^2;
-#one = ones(1, cols + 1, 'double');
-#omega2Val = 0.5 * (kaxis2 ./ (one + kaxis2 * de2) .* (2.0*one + kaxis2 ./ (one + kaxis2 * de2)) - sqrt(kaxis4 ./ ((one + kaxis2*de2).*(one + kaxis2*de2).*(one + kaxis2*de2)) .* (4.0*kaxis2 + kaxis4 ./ (one + kaxis2 * de2))));
-axes.plot(kaxis[k_start:k_end], vA * kaxis[k_start:k_end] / r_Larmor / w_ci, scalex=False, scaley=False, lw=2, color='k') # / sqrt(1.0 + vA*vA / (c*c)))
+print("Found field grid with "+str(xsize)+"x"+str(ysize)+"x"+str(zsize)+" cells")
 
-# Ion-acoustic wave
-cS = math.sqrt(gamma * kb * Temperature / mp)
-#Ldebye2 = epsilon0 * kb * Temperature / (density * q * q);
-#axes.plot(kaxis[k_start:k_end], kaxis[k_start:k_end]*cS / r_Larmor / w_ci, scalex=False, scaley=False) # ./ sqrt(1.0 + kaxis.*kaxis*Ldebye2), color='g');
+dt = f.read_parameter("dt")
+config=f.get_config()
 
-# Magnetosonic wave
-axes.plot(kaxis[k_start:k_end], kaxis[k_start:k_end] * math.sqrt((cS*cS + vA * vA)) / r_Larmor / w_ci, scalex=False, scaley=False) # / (1.0 + vA * vA / (c*c))), color='b')
-#plot(kaxis, kaxis * 2 * dw * math.sqrt((cS*cS + vA * vA)));
-#plot(kaxis, kaxis * 3 * dw * math.sqrt((cS*cS + vA * vA)));
-#plot(kaxis, kaxis * 4 * dw * math.sqrt((cS*cS + vA * vA)));
+dtout = float(config["io"]["system_write_t_interval"][0])
+if dt > dtout:
+    dtout = dt
+xmin = f.read_parameter("xmin")
+xmax = f.read_parameter("xmax")
+dx = (xmax-xmin)/xsize
 
-# Numerical propagation
-V = dx/dt
-axes.plot(kaxis[k_start:k_end], kaxis[k_start:k_end] * V / r_Larmor / w_ci, scalex=False, scaley=False, color='r')
+print("Found "+str(tsize)+" timesteps")
+print("B_0 = "+str(B0vec)+" T")
+print("dt = "+str(dt)+" s")
+print("dtout = "+str(dtout)+" s")
+print("T_end = "+str(timesteps[-1]*dtout)+" s")
+print("dx = "+str(dx)+" m")
 
-# "Langmuir" wave
+# some projects have additional keys in the config that we can use
+if "proton_Dispersion" in config and "rho" in config["proton_Dispersion"]:
+    ni0 = float(config["proton_Dispersion"]["rho"][0])
+elif "Dispersion" in config and "rho" in config["Dispersion"]:
+    ni0 = float(config["Dispersion"]["rho"][0])
+else:
+    ni0 = None
+if "proton_Dispersion" in config and "Temperature" in config["proton_Dispersion"]:
+    Ti0 = float(config["proton_Dispersion"]["Temperature"][0])
+elif "Dispersion" in config and "Temperature" in config["Dispersion"]:
+    Ti0 = float(config["Dispersion"]["Temperature"][0])
+else:
+    Ti0 = None
 
-# Light
-axes.plot(kaxis, kaxis * dw * c)
+if "electron_Dispersion" in config and "rho" in config["electron_Dispersion"]:
+    ne0 = float(config["electron_Dispersion"]["rho"][0])
+elif "Dispersion" in config and "rho" in config["Dispersion"]:
+    ne0 = float(config["Dispersion"]["rho"][0])
+else:
+    ne0 = None
+if "electron_Dispersion" in config and "Temperature" in config["electron_Dispersion"]:
+    Te0 = float(config["electron_Dispersion"]["Temperature"][0])
+elif "Dispersion" in config and "Temperature" in config["Dispersion"]:
+    Te0 = float(config["Dispersion"]["Temperature"][0])
+else:
+    Te0 = None
 
-# Ion cyclotron frequency
-#axes.plot(kaxis[k_start:k_end], numpy.ones(kaxis[k_start:k_end].size), scalex=False, scaley=False, color='k', lw=2)
-#axes.plot(kaxis[k_start:k_end], numpy.ones(kaxis[k_start:k_end].size)*2.0, scalex=False, scaley=False, color='b')
-#axes.plot(kaxis[k_start:k_end], numpy.ones(kaxis[k_start:k_end].size)*3.0, scalex=False, scaley=False, color='b')
-#axes.plot(kaxis[k_start:k_end], numpy.ones(kaxis[k_start:k_end].size)*4.0, scalex=False, scaley=False, color='b')
+# reasonable assumption
+if ne0 is None and ni0 is not None:
+    ne0 = ni0
+elif ni0 is None and ne0 is not None:
+    ni0 = ne0
+# somewhat wild assumption
+if Te0 is None and Ti0 is not None:
+    Te0 = Ti0
+elif Ti0 is None and Te0 is not None:
+    Ti0 = Te0
 
-# Ion lower hybrid frequency
-w_ce = q*B0/me
-w_pi = math.sqrt(density * q*q / (mp * epsilon0))
-w_pe = math.sqrt(density * q*q / (me * epsilon0))
-w_lh = math.sqrt((w_pi*w_pi + w_ci*w_ci) / (1 + w_pe*w_pe / (w_ce*w_ce)))
-axes.plot(kaxis[k_start:k_end], w_lh/w_ci * numpy.ones(kaxis[k_start:k_end].size), scalex=False, scaley=False, lw=2)
+print("n_p = "+str(ni0)+" m^-3")
+print("n_e = "+str(ne0)+" m^-3")
+print("T_p = "+str(Ti0)+" K")
+print("T_e = "+str(Te0)+" K")
 
-#axes.plot(kaxis[k_start:k_end], w_ce/w_ci * numpy.ones(kaxis[k_start:k_end].size), scalex=False, scaley=False)
+me = SI.me
+if "electron_properties" in config:
+    if "mass" in config["electron_properties"]:
+        if "mass_units" in config["electron_properties"]:
+            if config["electron_properties"]["mass_units"][0] == "ELECTRON":
+                me = float(config["electron_properties"]["mass"][0]) * SI.me
+            elif config["electron_properties"]["mass_units"][0] == "PROTON":
+                me = float(config["electron_properties"]["mass"][0]) * SI.mp
+            else:
+                print("Don't know how to work with mass units of "+str(config["electron_properties"]["mass_units"][0]))
+mp = SI.mp
+if "proton_properties" in config:
+    if "mass" in config["proton_properties"]:
+        if "mass_units" in config["proton_properties"]:
+            if config["proton_properties"]["mass_units"][0] == "ELECTRON":
+                mp = float(config["proton_properties"]["mass"][0]) * SI.me
+            elif config["proton_properties"]["mass_units"][0] == "PROTON":
+                mp = float(config["proton_properties"]["mass"][0]) * SI.mp
+            else:
+                print("Don't know how to work with mass units of "+str(config["proton_properties"]["mass_units"][0]))
 
-#axes.plot(kaxis[k_start:k_end], math.sqrt(2.0) * numpy.ones(kaxis[k_start:k_end].size), scalex=False, scaley=False)
-#axes.plot(kaxis[k_start:k_end], 2.0*math.sqrt(2.0) * numpy.ones(kaxis[k_start:k_end].size), scalex=False, scaley=False)
-#axes.plot(kaxis[k_start:k_end], 3.0*math.sqrt(2.0) * numpy.ones(kaxis[k_start:k_end].size), scalex=False, scaley=False)
+print("numerical me = "+str(me / SI.me)+" real me")
+print("numerical mp = "+str(mp / SI.mp)+" real mp")
+print("numerical mass ratio = "+str(mp/me))
 
-# Ion plasma frequency
-#axes.plot(kaxis[k_start:k_end], w_pi/w_ci * numpy.ones(kaxis[k_start:k_end].size), scalex=False, scaley=False, lw=2);
+# calculate derived quantities
+Wci = SI.e * B0 / mp
+Wce = SI.e * B0 / me
+wpi = np.sqrt(ni0 * SI.e**2 / mp / SI.eps0)
+wpe = np.sqrt(ne0 * SI.e**2 / me / SI.eps0)
+vthi = np.sqrt(SI.kB * Ti0 / mp)
+vA = B0 / np.sqrt(SI.mu0 * (me*ne0 + mp*ni0))
+vthe = np.sqrt(SI.kB * Te0 / me)
+di = SI.c / wpi
+de = SI.c / wpe
+ri = vthi / Wci
+re = vthe / Wce
+lD = vthe / wpe
 
-# Treumann Baumjohann 9.138
-#axes.plot(kaxis[k_start:k_end], 0.5 * w_ce / w_ci / (1.0 + w_pe**2 / (kaxis[k_start:k_end]**2 * c**2 / r_Larmor**2)) * (numpy.sqrt(1.0 + 4.0 * w_pi**2 / (kaxis[k_start:k_end]**2 * c**2/ r_Larmor**2)) + 1.0), '-.', lw=2, scalex=False, scaley=False, color='k')
+print("W_ci = "+str(Wci)+" 1/s")
+print("W_ce = "+str(Wce)+" 1/s")
+print("w_pi = "+str(wpi)+" 1/s")
+print("w_pe = "+str(wpe)+" 1/s")
+print("v_thi = "+str(vthi)+" m/s")
+print("v_A = "+str(vA)+" m/s")
+print("v_the = "+str(vthe)+" m/s")
+print("d_i = "+str(di)+" m")
+print("d_e = "+str(de)+" m")
+print("r_i = "+str(ri)+" m")
+print("r_e = "+str(re)+" m")
+print("l_D = "+str(lD)+" m")
 
-# Treumann Baumjohann 9.140
-#axes.plot(kaxis[k_start:k_end], 0.5 * w_ce / w_ci / (1.0 + w_pe**2 / (kaxis[k_start:k_end]**2 * c**2 / r_Larmor**2)) * (numpy.sqrt(1.0 + 4.0 * w_pi**2 / (kaxis[k_start:k_end]**2 * c**2/ r_Larmor**2)) - 1.0), '-.', lw=2, scalex=False, scaley=False, color='k')
+# The shape of these fields is: time, space, field component (including left and right handed)
+if have_B:
+    B = np.zeros( (len(timesteps), xsize, 5) , dtype=complex)
+if have_E:
+    E = np.zeros( (len(timesteps), xsize, 5) , dtype=complex)
+if have_Eje:
+    Eje = np.zeros( (len(timesteps), xsize, 5) , dtype=complex)
+if have_ne:
+    ne = np.zeros( (len(timesteps), xsize, 1) , dtype=complex)
+    delta_ne = np.zeros( (len(timesteps), xsize, 1) , dtype=complex)
+if have_ni:
+    ni = np.zeros( (len(timesteps), xsize, 1) , dtype=complex)
+    delta_ni = np.zeros( (len(timesteps), xsize, 1) , dtype=complex)
 
-if plotWHAMP == 1:
-   print "Starting WHAMP..."
-   ## Generate input file
-   fileWHAMPinput = open("WHAMPinput", "w")
-   fileWHAMPinput.write("%e %e 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0\n" % (density, density)) # Number density of species
-   fileWHAMPinput.write("%e %e 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0\n" % (Temperature*kb/(1000.0*eV), electronTemperature/1000.0)) # Temperatures in keV
-   fileWHAMPinput.write("1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0\n")
-   fileWHAMPinput.write("1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0\n")
-   fileWHAMPinput.write("0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0\n")
-   fileWHAMPinput.write("1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0\n") # Species (1 H, 0 electron)
-   fileWHAMPinput.write("0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0\n")
-   fileWHAMPinput.write("%e\n" % (q * B0 / (2.0 * math.pi * me * 1000.0))) # electron gyrofrequency in kHz
-   fileWHAMPinput.write("0\n")
-   fileWHAMPinput.close()
-   
-   ## Overplot WHAMP data
-   #from subprocess import PIPE, Popen
-   #fileWHAMPOut = open('WHAMP_CLI_output.txt', 'w')
-   #proc = Popen('whamp', stdin=PIPE, stdout=fileWHAMPOut)
-   #proc.stdin.write('./WHAMPinput\n')
-   #proc.stdin.write('M(2)=0.0,f=0.01,z=0.01,p=0.01\n')
-   #proc.stdin.write('zpf\n')
-   ## p perpendicular
-   ## z parallel
-   
-   fileWHAMP_CLIinput = open("WHAMP_CLIinput", "w")
-   fileWHAMP_CLIinput.write('./WHAMPinput\n')
-   fileWHAMP_CLIinput.write('M(2)=0.0,f=0.01,z=0.01,p=0.01\n')
-   fileWHAMP_CLIinput.write('zpf\n')
-   
-   #import os
-   for j in whamp_f_list:
-      for i in numpy.arange(k_start, k_end):
-         #proc.stdin.write('f=')
-         #proc.stdin.write(str(j))
-         #proc.stdin.write('z=')
-         #proc.stdin.write(str(kaxis[i]*math.cos(angle)))
-         #proc.stdin.write('p=')
-         #proc.stdin.write(str(kaxis[i]*math.sin(angle)))
-         #proc.stdin.write('\n')
-         fileWHAMP_CLIinput.write('f=')
-         fileWHAMP_CLIinput.write(str(j))
-         fileWHAMP_CLIinput.write('z=')
-         fileWHAMP_CLIinput.write(str(kaxis[i]*math.cos(angle)))
-         fileWHAMP_CLIinput.write('p=')
-         fileWHAMP_CLIinput.write(str(kaxis[i]*math.sin(angle)))
-         fileWHAMP_CLIinput.write('\n')
-   
-   #proc.stdin.write('s\n\n')
-   fileWHAMP_CLIinput.write('s\n\n')
-   
-   ##fileWHAMPOut.flush()
-   ##os.fsync(fileWHAMPOut.fileno())
-   
-   ##for k in proc.stdout.readlines():
-      ##fileWHAMPOut.write(str(k)),
-      ##retval = proc.wait()
-   
-   #fileWHAMPOut.close()
-   fileWHAMP_CLIinput.close()
-   
-   from subprocess import call
-   call(["sync"])
-   
-   fileWHAMPOut = open('WHAMP_CLI_output.txt', 'w')
-   fileWHAMP_CLIinput = open("WHAMP_CLIinput", "r")
-   #proc = Popen('whamp', stdin=PIPE, stdout=fileWHAMPOut)
-   
-   from subprocess import Popen
-   proc = Popen("whamp", stdin=fileWHAMP_CLIinput, stdout=fileWHAMPOut)
-   proc.wait()
-   
-   #from subprocess import call
-   #call(["sync"])
-   
-   print "WHAMP done."
-   
-   #sleep(5);
-   
-   print "Loading WHAMP data..."
-   from pylab import load
-   WHAMP=load('WHAMP_CLI_output.txt')
-   print "Loading done."
-   
-   print "Processing WHAMP data..."
-   import numpy.ma
-   dampingNegative = (WHAMP[:,3] < 0)
-   dampingNegative.resize(len(WHAMP[:,3]), 4)
-   dampingPositive = (WHAMP[:,3] >= 0)
-   dampingPositive.resize(len(WHAMP[:,3]), 4)
-   
-   WHAMPneg = numpy.ma.masked_array(WHAMP, dampingNegative)
-   WHAMPpos = numpy.ma.masked_array(WHAMP, dampingPositive)
-   
-   #Plot with different colour scales for positive and negative damping
-   #axes.scatter(numpy.sqrt(WHAMPpos[:,1]*WHAMPpos[:,1] + WHAMPpos[:,0]*WHAMPpos[:,0]), WHAMPpos[:,2], s=5, cmap=matplotlib.pyplot.cm.get_cmap('Blues_r'), marker='d', c=WHAMPpos[:,3], edgecolor='none', alpha=0.5);
-   #matplotlib.pyplot.colorbar(shrink=0.9);
-   
-   #axes.scatter(numpy.sqrt(WHAMPneg[:,1]*WHAMPneg[:,1] + WHAMPneg[:,0]*WHAMPneg[:,0]), WHAMPneg[:,2], s=5, cmap=matplotlib.pyplot.cm.get_cmap('Reds'), marker='d', c=WHAMPneg[:,3], edgecolor='none', alpha=0.5);
-   #matplotlib.pyplot.colorbar(shrink=0.9);
-   
-   #Plot all in black 
-   axes.scatter(numpy.sqrt(WHAMPpos[:,1]*WHAMPpos[:,1] + WHAMPpos[:,0]*WHAMPpos[:,0]), WHAMPpos[:,2], s=3, marker='d', edgecolor='none', alpha=0.5, color='k');
-   axes.scatter(numpy.sqrt(WHAMPneg[:,1]*WHAMPneg[:,1] + WHAMPneg[:,0]*WHAMPneg[:,0]), WHAMPneg[:,2], s=3, marker='d', edgecolor='none', alpha=0.5, color='k');
+print("Loading data")
+for i in tqdm(range(len(timesteps))):
+    t = timesteps[i]
+    if not have_tqdm:
+        print("Output step "+str(i)+"/"+str(len(timesteps))+" at time "+str(t))
 
-# Now we're also done with WHAMP
-print "Et voilà !"
-   
-matplotlib.pyplot.xlabel('$k\cdot r_L$', fontsize=30)
-matplotlib.pyplot.ylabel('$\omega/\omega_{ci}$', fontsize=30)
+    #f = analysator.vlsvfile.VlsvReader(dirname+"/bulk."+"{:07d}".format(t)+".vlsv", fsGridDecomposition=[1,1,1])
+    f = analysator.vlsvfile.VlsvReader(dirname+"/bulk."+"{:07d}".format(t)+".vlsv")
 
-axes.xaxis.set_major_locator(matplotlib.pyplot.MaxNLocator(4))
+    if have_B:
+        fg_b = f.read_fsgrid_variable("fg_b")
+        B[i,:,:3] = auto_squeeze(fg_b)
+    if have_E:
+        fg_e = f.read_fsgrid_variable("fg_e")
+        # print("fg_e",fg_e.shape,"auto_squeeze",auto_squeeze(fg_e).shape)
+        # fg_e (48, 32, 3) auto_squeeze (48, 3)
+        E[i,:,:3] = auto_squeeze(fg_e)
+    if have_Eje:
+        cellids = f.read_variable('cellid')
+        vg_eje = f.read_variable('vg_eje')
+        Eje[i,:,:3]= auto_squeeze(vg_eje[cellids.argsort()].reshape([1,zsize*ysize,xsize,3]))
+    if have_ne:
+        cellids = f.read_variable('cellid')
+        vg_ne = f.read_variable('electron/vg_rho')
+        # there must be a better way of doing this
+        ne_ = vg_ne[cellids.argsort()].reshape([zsize*ysize,xsize]).T.reshape([xsize,zsize*ysize,1])
+        ne[i,:,:1] = auto_squeeze(ne_)
+        delta_ne[i,:,0] = ne[i,:,0] - ne0
+    if have_ni:
+        cellids = f.read_variable('cellid')
+        vg_ni = f.read_variable('proton/vg_rho')
+        ni_ = vg_ni[cellids.argsort()].reshape([zsize*ysize,xsize]).T.reshape([xsize,zsize*ysize,1])
+        ni[i,:,:1] = auto_squeeze(ni_)
+        delta_ni[i,:,0] = ni[i,:,0] - ni0
 
-matplotlib.pyplot.xlim([kaxis[k_start], kaxis[k_end]])
-matplotlib.pyplot.ylim([waxis[w_start], waxis[w_end]])
+if have_ni:
+    delta_ni[:,:,0] -= np.average(delta_ni[:,:,0])
+if have_ne:
+    delta_ne[:,:,0] -= np.average(delta_ne[:,:,0])
 
-matplotlib.pyplot.show()
+# form left and right handed circular component by complex addition
+if have_B:
+    B[:,:,3] = B[:,:,1] - complex("j")*B[:,:,2]
+    B[:,:,4] = B[:,:,1] + complex("j")*B[:,:,2]
+if have_E:
+    E[:,:,3] = E[:,:,1] - complex("j")*E[:,:,2]
+    E[:,:,4] = E[:,:,1] + complex("j")*E[:,:,2]
+if have_Eje:
+    Eje[:,:,3] = Eje[:,:,1] - complex("j")*Eje[:,:,2]
+    Eje[:,:,4] = Eje[:,:,1] + complex("j")*Eje[:,:,2]
 
-#matplotlib.pyplot.savefig('Angle_1.570796_l1e8_B1e-9_Hall_perBy.png', dpi=600)
+# window as required
+if do_windowing=="spatial" or do_windowing=="both":
+    spatial_window = np.hamming(xsize)
+else:
+    spatial_window = np.ones(xsize)
+if do_windowing=="temporal" or do_windowing=="both":
+    temporal_window = np.hamming(tsize)
+else:
+    temporal_window = np.ones(tsize)
+window = np.outer(spatial_window, temporal_window).T
+
+vectorcomponentnames = ["x","y","z", "left", "right"]
+scalarcomponentnames = [""]
+
+print("Plotting data")
+
+freqnorm = Wci
+if have_latex:
+    freqnormlabel = r"$\Omega_{ci}$"
+else:
+    freqnormlabel = "W_ci"
+lengthnorm = ri
+if have_latex:
+    lengthnormlabel = r"$r_i$"
+else:
+    lengthnormlabel = "r_i"
+
+total = 0
+if have_B:
+    variables["B"] = B
+    total += 3+5+5
+if have_E:
+    variables["E"] = E
+    total += 3+5+5
+if have_Eje:
+    variables["Eje"] = Eje
+    total += 3+5+5
+if have_ne:
+    variables["ne"] = ne
+    variables["deltane"] = delta_ne
+    total += 6
+if have_ni:
+    variables["ni"] = ni
+    variables["deltani"] = delta_ni
+    total += 6
+
+if have_tqdm:
+    pbar = tqdm(total=total)
+
+# plot everything we have loaded and computed
+for variablecode,variable in variables.items():
+    if variablecode in ["ne", "ni", "deltane", "deltani"]: # the scalar components we know how to plow
+        componentnames = scalarcomponentnames
+    else:
+        componentnames = vectorcomponentnames
+    for c in range(len(componentnames)):
+
+        # print(variablecode,componentnames[c],np.amin(variable[:,:,c].real),np.amax(variable[:,:,c].real))
+
+        # plot x-t space
+        if c < 3:
+            plt.figure(variablecode+componentnames[c])
+            X = np.linspace(xmin, xmax, xsize)
+            T = np.linspace(timesteps[0], timesteps[-1], len(timesteps))
+            vmax = np.amax(abs(variable[:,:,c].real))
+            im = plt.pcolormesh(X/lengthnorm, T*dtout*freqnorm, variable[:,:,c].real, shading="gouraud")#, vmin=-vmax, vmax=vmax)
+            if have_latex:
+                labelstr = variablename[variablecode]+"$_{"+componentnames[c]+r"} \,/\, $"+variableunit[variablecode]
+            else:
+                labelstr = variablename[variablecode]+"_{"+componentnames[c]+"} / "+variableunit[variablecode]
+            plt.colorbar(im, label=labelstr)
+            if have_latex:
+                plt.xlabel(r"$x \,/\, $"+lengthnormlabel)
+                plt.ylabel(r"$t \, $"+freqnormlabel)
+            else:
+                plt.xlabel("x / "+lengthnormlabel)
+                plt.ylabel("t * "+freqnormlabel)
+            plt.tight_layout()
+            imgname = dirname+"/"+variablecode+componentnames[c]
+            plt.savefig(imgname+".png")
+            plt.close()
+            if have_tqdm:
+                pbar.update()
+
+        # plot k-omega power
+        plt.figure("k"+variablecode+componentnames[c])
+        kV = np.fft.fftshift(np.fft.fft2(variable[:,:,c]*window))
+        w  = 2.*np.pi*np.fft.fftshift(np.fft.fftfreq(tsize, d=dtout))
+        kx = 2.*np.pi*np.fft.fftshift(np.fft.fftfreq(xsize, d=dx))
+
+        # L mode
+        def kL(w):
+            return 1./SI.c * np.sqrt(w**2 - wpe**2/(1.+Wce/w) - wpi**2/(1.-Wci/w))
+        # lf L mode
+        maskLlf = np.logical_and(w>0, w<Wci)
+        wleftlf = w[maskLlf]
+        kleftlf = kL(wleftlf)
+        # hf L mode
+        wLcutoff = 0.5*(np.sqrt((Wci+Wce)**2+4.*wpe**2+4.*wpi**2)-(Wce-Wci))
+        maskLhf = w>wLcutoff
+        wlefthf = w[maskLhf]
+        klefthf = kL(wlefthf)
+
+        # R mode
+        def kR(w):
+            return 1./SI.c * np.sqrt(w**2 - wpe**2/(1.-Wce/w) - wpi**2/(1.+Wci/w))
+        # lf R mode
+        maskRlf = np.logical_and(w>0, w<Wce)
+        wrightlf = w[maskRlf]
+        krightlf = kR(wrightlf)
+        # hf R mode
+        wRcutoff = 0.5*(np.sqrt((Wci+Wce)**2+4.*wpe**2+4.*wpi**2)+(Wce-Wci))
+        maskRhf = w>wRcutoff
+        wrighthf = w[maskRhf]
+        krighthf = kR(wrighthf)
+
+        # Langmuir mode
+        def kP(w):
+            return 1./vthe * np.sqrt(1./3. * (w**2 - wpe**2))
+        maskP = w>wpe
+        wplasma = w[maskP]
+        kplasma = kP(wplasma)
+
+        # Ion plasma osciallations mode
+        def kP(w):
+            return 1./vthi * np.sqrt(1./3. * (w**2 - wpi**2))
+        maskP = np.logical_and(wpe>w, w>wpi)
+        wionplasma = w[maskP]
+        kionplasma = kP(wionplasma)
+
+        power = kV.real**2 + kV.imag**2
+        if np.amax(power) == 0.:
+            power[:,:] = 1e-80
+
+        vmax = np.ceil(np.log10(np.amax(power)))
+        vmin = vmax - 7
+
+        im = plt.pcolormesh(kx*lengthnorm, w/freqnorm, np.log10(power), shading='gouraud', vmin=vmin, vmax=vmax)
+        if have_latex:
+            labelstr=r"$\log \left|\tilde{$"+variablename[variablecode]+"$}_{"+componentnames[c]+r"}\right|^2$"
+            labelstr=labelstr.replace("$$", "")
+        else:
+            labelstr="log |~"+variablename[variablecode]+"_{"+componentnames[c]+"}|^2"
+        plt.colorbar(im, label=labelstr)
+        plt.plot( kplasma*lengthnorm,  wplasma/freqnorm, color="orange", linestyle=":", label="P_e")
+        plt.plot( kionplasma*lengthnorm, wionplasma/freqnorm, color="blue", linestyle=":", label="P_i")
+        plt.plot( kleftlf*lengthnorm,  wleftlf/freqnorm, color="red", linestyle=":", label="L")
+        plt.plot(-kleftlf*lengthnorm,  wleftlf/freqnorm, color="red", linestyle=":")
+        plt.plot( klefthf*lengthnorm,  wlefthf/freqnorm, color="red", linestyle=":")
+        plt.plot(-klefthf*lengthnorm,  wlefthf/freqnorm, color="red", linestyle=":")
+        plt.plot( krightlf*lengthnorm, wrightlf/freqnorm, color="green", linestyle=":", label="R")
+        plt.plot(-krightlf*lengthnorm, wrightlf/freqnorm, color="green", linestyle=":")
+        plt.plot( krighthf*lengthnorm, wrighthf/freqnorm, color="green", linestyle=":")
+        plt.plot(-krighthf*lengthnorm, wrighthf/freqnorm, color="green", linestyle=":")
+        if Wci > 0.:
+            plt.axhline(Wci/freqnorm, color="cyan", linestyle=":", linewidth=0.5, label="W_ci")
+        if Wce > 0.:
+            plt.axhline(Wce/freqnorm, color="orange", linestyle=":", linewidth=0.5, label="W_ce")
+        plt.axhline(wpe/freqnorm, color="cyan", linestyle="--", linewidth=0.5, label="w_pe")
+        plt.axhline(wpi/freqnorm, color="orange", linestyle="--", linewidth=0.5, label="w_pi")
+        if have_latex:
+            plt.xlabel(r"$k_x \,$"+lengthnormlabel)
+            plt.ylabel(r"$\omega \,/\, $"+freqnormlabel)
+        else:
+            plt.xlabel("k_x "+lengthnormlabel)
+            plt.ylabel("w / "+freqnormlabel)
+        plt.xlim(kx[0]*lengthnorm, kx[-1]*lengthnorm)
+        plt.ylim(   0.,  1.2*Wci/freqnorm)
+        plt.legend()
+        plt.tight_layout()
+        imgname = dirname+"/k"+variablecode+componentnames[c]
+        plt.savefig(imgname+".png")
+        plt.close()
+        if have_tqdm:
+            pbar.update()
+
+        # plot t-k power
+        plt.figure("s"+variablecode+componentnames[c])
+        # compute the fft only over the x->kx direction, don't apply temporal windowing
+        sV = np.fft.fftshift(np.fft.fft(variable[:,:,c]*spatial_window, axis=1), axes=1)
+        spower = sV.real**2 + sV.imag**2
+        if np.amax(spower) == 0.:
+            spower[:,:] = 1e-80
+        maskK = kx>=0.
+        im = plt.pcolormesh(T*dtout*freqnorm, kx[maskK]*lengthnorm, np.log10(spower[:,maskK].T), shading='gouraud')
+        plt.colorbar(im, label=labelstr)
+        if have_latex:
+            plt.xlabel(r"$t \, $"+freqnormlabel)
+            plt.ylabel(r"$k_x \, $"+lengthnormlabel)
+        else:
+            plt.xlabel("t * "+freqnormlabel)
+            plt.ylabel("k_x "+lengthnormlabel)
+        plt.tight_layout()
+        imgname = dirname+"/s"+variablecode+componentnames[c]
+        plt.savefig(imgname+".png")
+        plt.close()
+        if have_tqdm:
+            pbar.update()
+
+if have_tqdm:
+    pbar.close()

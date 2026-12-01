@@ -1,13 +1,15 @@
 /*
  * This file is part of Vlasiator.
  * Copyright 2010-2016 Finnish Meteorological Institute
+ * Copyright 2017-2026 University of Helsinki
+ * Copyright 2024-2025 CSC - IT Center for Science
  *
  * For details of usage, see the COPYING file and read the "Rules of the Road"
- * at http://www.physics.helsinki.fi/vlasiator/
+ * at https://www.helsinki.fi/en/researchgroups/vlasiator
  *
- * This program is free software; you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
+ * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -15,9 +17,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include <cstdlib>
@@ -47,65 +48,32 @@ namespace projects {
    
    void Shocktest::addParameters(){
       typedef Readparameters RP;
-      RP::add("Shocktest.rho1", "Number density, left state (m^-3)", 0.0);
-      RP::add("Shocktest.rho2", "Number density, right state (m^-3)", 0.0);
-      RP::add("Shocktest.T1", "Temperature, left state (K)", 0.0);
-      RP::add("Shocktest.T2", "Temperature, right state (K)", 0.0);
-      RP::add("Shocktest.Vx1", "Bulk velocity x component, left state (m/s)", 0.0);
-      RP::add("Shocktest.Vx2", "Bulk velocity x component, right state (m/s)", 0.0);
-      RP::add("Shocktest.Vy1", "Bulk velocity y component, left state (m/s)", 0.0);
-      RP::add("Shocktest.Vy2", "Bulk velocity y component, right state (m/s)", 0.0);
-      RP::add("Shocktest.Vz1", "Bulk velocity z component, left state (m/s)", 0.0);
-      RP::add("Shocktest.Vz2", "Bulk velocity z component, right state (m/s)", 0.0);
-      RP::add("Shocktest.Bx1", "Magnetic field x component, left state (T)", 0.0);
-      RP::add("Shocktest.Bx2", "Magnetic field x component, right state (T)", 0.0);
-      RP::add("Shocktest.By1", "Magnetic field y component, left state (T)", 0.0);
-      RP::add("Shocktest.By2", "Magnetic field y component, right state (T)", 0.0);
-      RP::add("Shocktest.Bz1", "Magnetic field z component, left state (T)", 0.0);
-      RP::add("Shocktest.Bz2", "Magnetic field z component, right state (T)", 0.0);
+      RP::add("Shocktest.rho1", "Number density, left state (m^-3)",this->rho[this->LEFT]);
+      RP::add("Shocktest.rho2", "Number density, right state (m^-3)",this->rho[this->RIGHT]);
+      RP::add("Shocktest.T1", "Temperature, left state (K)",this->T[this->LEFT]);
+      RP::add("Shocktest.T2", "Temperature, right state (K)",this->T[this->RIGHT]);
+      RP::add("Shocktest.Vx1", "Bulk velocity x component, left state (m/s)",this->Vx[this->LEFT]);
+      RP::add("Shocktest.Vx2", "Bulk velocity x component, right state (m/s)",this->Vx[this->RIGHT]);
+      RP::add("Shocktest.Vy1", "Bulk velocity y component, left state (m/s)",this->Vy[this->LEFT]);
+      RP::add("Shocktest.Vy2", "Bulk velocity y component, right state (m/s)",this->Vy[this->RIGHT]);
+      RP::add("Shocktest.Vz1", "Bulk velocity z component, left state (m/s)",this->Vz[this->LEFT]);
+      RP::add("Shocktest.Vz2", "Bulk velocity z component, right state (m/s)",this->Vz[this->RIGHT]);
+      RP::add("Shocktest.Bx1", "Magnetic field x component, left state (T)",this->Bx[this->LEFT]);
+      RP::add("Shocktest.Bx2", "Magnetic field x component, right state (T)",this->Bx[this->RIGHT]);
+      RP::add("Shocktest.By1", "Magnetic field y component, left state (T)",this->By[this->LEFT]);
+      RP::add("Shocktest.By2", "Magnetic field y component, right state (T)",this->By[this->RIGHT]);
+      RP::add("Shocktest.Bz1", "Magnetic field z component, left state (T)",this->Bz[this->LEFT]);
+      RP::add("Shocktest.Bz2", "Magnetic field z component, right state (T)",this->Bz[this->RIGHT]);
    }
    
    void Shocktest::getParameters(){
-      Project::getParameters();
 
       if(getObjectWrapper().particleSpecies.size() > 1) {
          std::cerr << "The selected project does not support multiple particle populations! Aborting in " << __FILE__ << " line " << __LINE__ << std::endl;
          abort();
       }
-      this->rho[this->LEFT] = {NAN};
-      this->T[this->LEFT] = {NAN};
-      this->Vx[this->LEFT] = {NAN};
-      this->Vy[this->LEFT] = {NAN};
-      this->Vz[this->LEFT] = {NAN};
-      this->Bx[this->LEFT] = {NAN};
-      this->By[this->LEFT] = {NAN};
-      this->Bz[this->LEFT] = {NAN};
-      this->rho[this->RIGHT] = {NAN};
-      this->T[this->RIGHT] = {NAN};
-      this->Vx[this->RIGHT] = {NAN};
-      this->Vy[this->RIGHT] = {NAN};
-      this->Vz[this->RIGHT] = {NAN};
-      this->Bx[this->RIGHT] = {NAN};
-      this->By[this->RIGHT] = {NAN};
-      this->Bz[this->RIGHT] = {NAN};
 
       typedef Readparameters RP;
-      RP::get("Shocktest.rho1", this->rho[this->LEFT]);
-      RP::get("Shocktest.rho2", this->rho[this->RIGHT]);
-      RP::get("Shocktest.T1", this->T[this->LEFT]);
-      RP::get("Shocktest.T2", this->T[this->RIGHT]);
-      RP::get("Shocktest.Vx1", this->Vx[this->LEFT]);
-      RP::get("Shocktest.Vx2", this->Vx[this->RIGHT]);
-      RP::get("Shocktest.Vy1", this->Vy[this->LEFT]);
-      RP::get("Shocktest.Vy2", this->Vy[this->RIGHT]);
-      RP::get("Shocktest.Vz1", this->Vz[this->LEFT]);
-      RP::get("Shocktest.Vz2", this->Vz[this->RIGHT]);
-      RP::get("Shocktest.Bx1", this->Bx[this->LEFT]);
-      RP::get("Shocktest.Bx2", this->Bx[this->RIGHT]);
-      RP::get("Shocktest.By1", this->By[this->LEFT]);
-      RP::get("Shocktest.By2", this->By[this->RIGHT]);
-      RP::get("Shocktest.Bz1", this->Bz[this->LEFT]);
-      RP::get("Shocktest.Bz2", this->Bz[this->RIGHT]);
    }
    
    Realf Shocktest::fillPhaseSpace(spatial_cell::SpatialCell *cell,
@@ -215,30 +183,29 @@ namespace projects {
     * of the state of the simulation, you can read it from Parameters.
     */
    void Shocktest::calcCellParameters(spatial_cell::SpatialCell* cell,creal& t) { }
-   
-   void Shocktest::setProjectBField(
-      FsGrid< std::array<Real, fsgrids::bfield::N_BFIELD>, FS_STENCIL_WIDTH> & perBGrid,
-      FsGrid< std::array<Real, fsgrids::bgbfield::N_BGB>, FS_STENCIL_WIDTH> & BgBGrid,
-      FsGrid< fsgrids::technical, FS_STENCIL_WIDTH> & technicalGrid
-   ) {
-      setBackgroundFieldToZero(BgBGrid);
-      
+
+   void Shocktest::setProjectBField(fsgrids::perbspan perb,
+                                    fsgrids::bgbspan bgb,
+                                    fsgrids::technicalspan technical, FieldSolverGrid &fsgrid) {
+      setBackgroundFieldToZero(fsgrid, technical, bgb);
+
       if(!P::isRestart) {
-         auto localSize = perBGrid.getLocalSize().data();
-         
-         #pragma omp parallel for collapse(3)
-         for (FsGridTools::FsIndex_t x = 0; x < localSize[0]; ++x) {
-            for (FsGridTools::FsIndex_t y = 0; y < localSize[1]; ++y) {
-               for (FsGridTools::FsIndex_t z = 0; z < localSize[2]; ++z) {
-                  const std::array<Real, 3> xyz = perBGrid.getPhysicalCoords(x, y, z);
-                  std::array<Real, fsgrids::bfield::N_BFIELD>* cell = perBGrid.get(x, y, z);
-                  
-                  cell->at(fsgrids::bfield::PERBX) = (xyz[0] < 0.0) ? this->Bx[this->LEFT] : this->Bx[this->RIGHT];
-                  cell->at(fsgrids::bfield::PERBY) = (xyz[0] < 0.0) ? this->By[this->LEFT] : this->By[this->RIGHT];
-                  cell->at(fsgrids::bfield::PERBZ) = (xyz[0] < 0.0) ? this->Bz[this->LEFT] : this->Bz[this->RIGHT];
-               }
-            }
-         }
+         // local copies for lambda capture
+         const auto Bx_l = this->Bx;
+         const auto By_l = this->By;
+         const auto Bz_l = this->Bz;
+         const auto LEFT_l = this->LEFT;
+         const auto RIGHT_l = this->RIGHT;
+         fsgrid.parallel_for([](int timerId) -> phiprof::Timer { return phiprof::Timer{timerId}; },
+                             phiprof::initializeTimer("setProjectBField-loop"), technical,
+                             [=](const fsgrid::Coordinates &coordinates, const fsgrid::FsStencil& stencil, cuint sysBoundaryFlag, cuint sysBoundaryLayer) {
+            const std::array<Real, 3> xyz = coordinates.getPhysicalCoords(stencil.i, stencil.j, stencil.k);
+            auto& cell = perb[stencil.ooo()];
+
+            cell[fsgrids::bfield::PERBX] = (xyz[0] < 0.0) ? Bx_l[LEFT_l] : Bx_l[RIGHT_l];
+            cell[fsgrids::bfield::PERBY] = (xyz[0] < 0.0) ? By_l[LEFT_l] : By_l[RIGHT_l];
+            cell[fsgrids::bfield::PERBZ] = (xyz[0] < 0.0) ? Bz_l[LEFT_l] : Bz_l[RIGHT_l];
+         });
       }
    }
 
