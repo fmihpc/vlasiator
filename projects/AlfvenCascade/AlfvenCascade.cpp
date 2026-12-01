@@ -121,7 +121,7 @@ AlfvenCascade::~AlfvenCascade() {}
    void AlfvenCascade::calcCellParameters(spatial_cell::SpatialCell* cell, creal& t) {}
 
    Realf AlfvenCascade::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
       // const AlfvenSpeciesParameters& sP = this->speciesParams[popID];

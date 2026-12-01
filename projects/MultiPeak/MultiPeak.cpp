@@ -111,16 +111,16 @@ void MultiPeak::getParameters() {
 }
 
   Realf MultiPeak::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
-      const MultiPeakSpeciesParameters& sP = speciesParams[popID];
+      const MultiPeakSpeciesParameters& sP = speciesParams[popID.species];
       // Fetch spatial cell center coordinates
       const Real x  = cell->parameters[CellParams::XCRD] + 0.5*cell->parameters[CellParams::DX];
       const Real y  = cell->parameters[CellParams::YCRD] + 0.5*cell->parameters[CellParams::DY];
       const Real z  = cell->parameters[CellParams::ZCRD] + 0.5*cell->parameters[CellParams::DZ];
 
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
 
       Real rhoFactor = 1.0;
       switch (densityModel) {

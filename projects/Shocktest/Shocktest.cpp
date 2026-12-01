@@ -77,7 +77,7 @@ namespace projects {
    }
    
    Realf Shocktest::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
       //const speciesParameters& sP = this->speciesParams[popID];
@@ -86,7 +86,7 @@ namespace projects {
       // const Real y  = cell->parameters[CellParams::YCRD] + 0.5*cell->parameters[CellParams::DY];
       // const Real z  = cell->parameters[CellParams::ZCRD] + 0.5*cell->parameters[CellParams::DZ];
 
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
       cint side = (x < 0.0) ? this->LEFT : this->RIGHT;
       Real initRho = this->rho[side];
       Real initT = this->T[side];

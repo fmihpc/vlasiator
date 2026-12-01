@@ -60,7 +60,7 @@ namespace projects {
          fsgrids::perbspan perb, fsgrids::technicalspan technical, FieldSolverGrid& fsgrid
       ) const override;
       virtual Realf fillPhaseSpace(
-         spatial_cell::SpatialCell* cell, const uint popID,
+         spatial_cell::SpatialCell* cell, const spatial_cell::PopIndex& popID,
          const uint nRequested
       ) const override;
       virtual void calcCellParameters(spatial_cell::SpatialCell* cell, creal& t) override;

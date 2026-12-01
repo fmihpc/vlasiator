@@ -71,12 +71,12 @@ namespace projects {
    }
 
    Realf Shock::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
       //const speciesParameters& sP = this->speciesParams[popID];
 
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
       Real initRho = this->DENSITY;
       Real initT = this->TEMPERATURE;
       const Real initV0X = this->VX0;

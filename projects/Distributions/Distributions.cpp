@@ -90,7 +90,7 @@ namespace projects {
    }
 
    Realf Distributions::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
       // Fetch spatial cell center coordinates
@@ -104,7 +104,7 @@ namespace projects {
       //creal scaledVy1 = this->Vy[1] * rely;
       //creal scaledVz1 = this->Vz[1] * relz;
 
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
       const Real initRho0 = this->rhoRnd[0];
       const Real initRho1 = this->rhoRnd[1];
       const Real initT0x = this->Tx[0];

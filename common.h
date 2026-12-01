@@ -578,4 +578,27 @@ namespace physicalconstants {
 
 const std::vector<CellID>& getLocalCells();
 
+namespace spatial_cell{
+   // This is overkill for now, but population indexing will blow up soon.
+   struct PopIndex
+   {
+      uint species;
+      
+      PopIndex() : species(0) // Dummy constructor defaults to proton
+      {
+      };
+      
+      // to handle default values for timeclasses, vAMR pops with the constructors
+      PopIndex(const int PopID) : species(PopID)
+      {  
+      };
+
+      std::string toString(){
+         return std::to_string(this->species);
+      };
+
+      auto operator<=>(const PopIndex&) const = default;
+   };
+}
+
 #endif

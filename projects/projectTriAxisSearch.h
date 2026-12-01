@@ -37,7 +37,7 @@ namespace projects {
        * This radius is used to determine all blocks within that radius of V0 for creating V-spaces.
        * The function stores the prepared blocks into cell->velocity_block_with_content_list and returns the count.
        */
-      virtual uint findBlocksToInitialize(spatial_cell::SpatialCell* cell,const uint popID) const;
+      virtual uint findBlocksToInitialize(spatial_cell::SpatialCell* cell,const spatial_cell::PopIndex& popID) const;
 
       /* Evaluates local SpatialCell properties for the project and population,
          then evaluates the phase-space density at the given coordinates.
