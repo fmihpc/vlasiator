@@ -582,19 +582,19 @@ namespace spatial_cell{
    // This is overkill for now, but population indexing will blow up soon.
    struct PopIndex
    {
-      int PopID;
+      uint species;
       
-      PopIndex() : PopID(-1) // Dummy constructor with a bad value
+      PopIndex() : species(0) // Dummy constructor defaults to proton
       {
       };
       
       // to handle default values for timeclasses, vAMR pops with the constructors
-      PopIndex(const int PopID) : PopID(PopID)
+      PopIndex(const int PopID) : species(PopID)
       {  
       };
 
       std::string toString(){
-         return std::to_string(this->PopID);
+         return std::to_string(this->species);
       };
 
       auto operator<=>(const PopIndex&) const = default;

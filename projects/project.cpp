@@ -148,7 +148,7 @@ namespace projects {
       Brute force function, returns all possible velocity blocks. Much preferred to use
       projectTriAxisSearch
    */
-   uint Project::findBlocksToInitialize(spatial_cell::SpatialCell* cell,const uint popID) const {
+   uint Project::findBlocksToInitialize(spatial_cell::SpatialCell* cell,const PopIndex& popID) const {
       const vmesh::LocalID* vblocks_ini = cell->get_velocity_grid_length(popID);
       vmesh::VelocityMesh *vmesh = cell->get_velocity_mesh(popID);
 
@@ -208,11 +208,12 @@ namespace projects {
       logFile << write;
    }
 
+   // set initial velocity space for the top-level population/Species; subpopulations handled elsewhere.
    void Project::setVelocitySpace(const uint popID,SpatialCell* cell) const {
       // Find list of blocks to initialize. The project.cpp version returns
       // all possible blocks, projectTriAxisSearch provides a more educated guess.
-
-      const uint nRequested = this->findBlocksToInitialize(cell,popID);
+      PopIndex popInd = PopIndex(popID);  //
+      const uint nRequested = this->findBlocksToInitialize(cell,popInd);
       // stores in vmesh->getGrid() (localToGlobalMap)
       // with count in cell->get_population(popID).N_blocks
 
@@ -223,13 +224,13 @@ namespace projects {
       #endif
 
       // Resize and populate mesh
-      cell->prepare_to_receive_blocks(popID);
+      cell->prepare_to_receive_blocks(popInd);
 
       // Call project-specific fill function, which loops over all requested blocks,
       // fills v-space into target
-      fillPhaseSpace(cell, popID, nRequested);
+      fillPhaseSpace(cell, popInd, nRequested);
       if (rescalesDensity(popID) == true) {
-         rescaleDensity(cell,popID);
+         rescaleDensity(cell,popInd);
       }
       return;
    }
@@ -245,7 +246,7 @@ namespace projects {
     * the number density corresponds to the value returned by getCorrectNumberDensity.
     * @param cell Spatial cell.
     * @param popID ID of the particle species.*/
-   void Project::rescaleDensity(spatial_cell::SpatialCell* cell,const uint popID) const {
+   void Project::rescaleDensity(spatial_cell::SpatialCell* cell,const PopIndex popID) const {
       // Re-scale densities
       Real sum = 0.0;
       Realf* data = cell->get_data(popID);
@@ -260,7 +261,7 @@ namespace projects {
          blockParams += BlockParams::N_VELOCITY_BLOCK_PARAMS;
       }
 
-      const Real correctSum = getCorrectNumberDensity(cell,popID);
+      const Real correctSum = getCorrectNumberDensity(cell,popID.species);
       const Real ratio = correctSum / sum;
 
       for (size_t i=0; i<cell->get_number_of_velocity_blocks(popID)*WID3; ++i) {

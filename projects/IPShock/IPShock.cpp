@@ -222,11 +222,11 @@ namespace projects {
    }
    
    Realf IPShock::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                 const uint popID,
+                                 const spatial_cell::PopIndex& popID,
                                  const uint nRequested
       ) const {
-      const IPShockSpeciesParameters& sP = this->speciesParams[popID];
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const IPShockSpeciesParameters& sP = this->speciesParams[popID.species];
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
       const Real mu0 = physicalconstants::MU_0;
       // Fetch spatial cell center coordinates
       const Real x  = cell->parameters[CellParams::XCRD] + 0.5*cell->parameters[CellParams::DX];

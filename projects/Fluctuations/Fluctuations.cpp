@@ -77,16 +77,16 @@ namespace projects {
    }
 
    Realf Fluctuations::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
-      const FluctuationsSpeciesParameters& sP = speciesParams[popID];
+      const FluctuationsSpeciesParameters& sP = speciesParams[popID.species];
       // Fetch spatial cell center coordinates
       // const Real x  = cell->parameters[CellParams::XCRD] + 0.5*cell->parameters[CellParams::DX];
       // const Real y  = cell->parameters[CellParams::YCRD] + 0.5*cell->parameters[CellParams::DY];
       // const Real z  = cell->parameters[CellParams::ZCRD] + 0.5*cell->parameters[CellParams::DZ];
 
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
       Real initRho = sP.DENSITY * (1.0 + sP.densityPertRelAmp * (0.5 - rndRho));
       Real initTx = sP.TEMPERATUREX;
       Real initTy = sP.TEMPERATUREY;

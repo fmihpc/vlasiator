@@ -66,7 +66,7 @@ namespace spatial_cell {
       this->mpiTransferEnabled=true;
 
       // Initialize populations
-      for (uint popID=0; popID<populations.size(); ++popID) {
+      for (uint popID=0; popID<getObjectWrapper().particleSpecies.size(); ++popID) {
          const species::Species& spec = getObjectWrapper().particleSpecies[popID];
          // initialize populations in the map, and set proper vmeshes etc.
          // Add loops over other sub-PopIndex combinations here as needed.
@@ -184,7 +184,7 @@ namespace spatial_cell {
          const velocity_block_indices_t indices = SpatialCell::get_velocity_block_indices(popID,block);
          neighbors_have_content.insert(block); //also add the cell itself
 
-         int addWidthV = getObjectWrapper().particleSpecies[popID.PopID].sparseBlockAddWidthV;
+         int addWidthV = getObjectWrapper().particleSpecies[popID.species].sparseBlockAddWidthV;
          for (int offset_vx=-addWidthV;offset_vx<=addWidthV;offset_vx++) {
             for (int offset_vy=-addWidthV;offset_vy<=addWidthV;offset_vy++) {
                for (int offset_vz=-addWidthV;offset_vz<=addWidthV;offset_vz++) {
@@ -626,7 +626,7 @@ namespace spatial_cell {
    bool SpatialCell::setCommunicatedSpecies(std::vector<PopIndex> popIndices) {
       #ifdef DEBUG_SPATIAL_CELL
       for(auto index : popIndices){
-         if (index.PopID >= getObjectWrapper().particleSpecies.size()) {
+         if (index.species >= getObjectWrapper().particleSpecies.size()) {
             std::cerr << "ERROR, popID " << index.toString() << " exceeds species.size() " << getObjectWrapper().particleSpecies.size() << " in ";
             std::cerr << __FILE__ << ":" << __LINE__ << std::endl;
             exit(1);
@@ -701,7 +701,7 @@ namespace spatial_cell {
    void SpatialCell::printMeshSizes() {
       cerr << "SC::printMeshSizes:" << endl;
       for (auto& [popID, pop] : populations) {
-         cerr << "\t pop " << popID.PopID << " " << pop.vmesh->size() << ' ' << pop.blockContainer->size() << endl;
+         cerr << "\t pop " << popID.species << " " << pop.vmesh->size() << ' ' << pop.blockContainer->size() << endl;
       }
    }
 
@@ -709,7 +709,7 @@ namespace spatial_cell {
     * @param popID ID of the particle species.*/
    void SpatialCell::updateSparseMinValue(const PopIndex& popID) {
 
-      species::Species& species = getObjectWrapper().particleSpecies[popID.PopID];
+      species::Species& species = getObjectWrapper().particleSpecies[popID.species];
       Population& pop = get_population(popID);
       if ( species.sparseDynamicAlgorithm == 1 || species.sparseDynamicAlgorithm == 2 ) {
          // Linear algorithm for the minValue: y=kx+b

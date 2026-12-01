@@ -953,7 +953,7 @@ void updateRemoteVelocityBlockLists(
    const uint neighborhood/*=Neighborhoods::DIST_FUNC default*/
 )
 {
-   SpatialCell::setCommunicatedSpecies(popID.PopID);
+   SpatialCell::setCommunicatedSpecies(popID.species);
 
    // update velocity block lists For small velocity spaces it is
    // faster to do it in one operation, and not by first sending size,

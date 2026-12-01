@@ -853,11 +853,11 @@ __global__ static void resize_and_empty_kernel (
    }
 
    inline Population & SpatialCell::get_population(const PopIndex popID) {
-      return populations[popID.PopID];
+      return populations[popID.species];
    }
 
    inline const Population & SpatialCell::get_population(const PopIndex popID) const {
-      return populations[popID.PopID];
+      return populations[popID.species];
    }
 
    inline void SpatialCell::set_population(const Population& pop, cuint popID) {

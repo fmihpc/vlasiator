@@ -55,7 +55,7 @@ namespace projects {
    }
 
    Realf Template::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
       //const speciesParameters& sP = this->speciesParams[popID];
@@ -64,10 +64,10 @@ namespace projects {
       const Real y  = cell->parameters[CellParams::YCRD] + 0.5*cell->parameters[CellParams::DY];
       const Real z  = cell->parameters[CellParams::ZCRD] + 0.5*cell->parameters[CellParams::DZ];
 
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
       creal initRho = 1.0;
       creal initT = 1.0;
-      const std::array<Real, 3> V0 = this->getV0(x, y, z, popID)[0];
+      const std::array<Real, 3> V0 = this->getV0(x, y, z, popID.species)[0];
       creal initV0X = V0[0];
       creal initV0Y = V0[1];
       creal initV0Z = V0[2];

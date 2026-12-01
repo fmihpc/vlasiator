@@ -152,13 +152,13 @@ namespace projects {
    }
 
    Realf Flowthrough::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
-      const FlowthroughSpeciesParameters& sP = speciesParams[popID];
+      const FlowthroughSpeciesParameters& sP = speciesParams[popID.species];
 
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
-      Real initRho = this->getCorrectNumberDensity(cell, popID);
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
+      Real initRho = this->getCorrectNumberDensity(cell, popID.species);
       Real initT = sP.T;
       const Real initV0X = sP.V0[0];
       const Real initV0Y = sP.V0[1];

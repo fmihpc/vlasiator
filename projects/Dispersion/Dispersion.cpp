@@ -141,11 +141,11 @@ namespace projects {
    }
 
    Realf Dispersion::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
-      const DispersionSpeciesParameters& sP = speciesParams[popID];
-      const Real mass = getObjectWrapper().particleSpecies[popID].mass;
+      const DispersionSpeciesParameters& sP = speciesParams[popID.species];
+      const Real mass = getObjectWrapper().particleSpecies[popID.species].mass;
       Real initT = sP.TEMPERATURE;
       Real initRho = sP.DENSITY * (1.0 + sP.densityPertRelAmp * (0.5 - this->rndRho));
       const Real initV0X = sP.VX0 + sP.velocityPertAbsAmp * (0.5 - this->rndVel[0]);
