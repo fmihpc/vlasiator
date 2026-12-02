@@ -80,10 +80,10 @@ namespace spatial_cell {
       uint ACCSUBCYCLES;          /*!< number of subcyles for each cell*/
       vmesh::LocalID N_blocks;    /**< Number of velocity blocks, used when receiving velocity
                                    * mesh from remote neighbors using MPI.*/
-      vmesh::VelocityMesh *vmesh; /**< Velocity mesh. Contains all velocity blocks that exist
-                                   * in this spatial cell. Cells are identified by their unique
-                                   * global IDs.*/
-      vmesh::VelocityBlockContainer *blockContainer;  /**< Velocity block data.*/
+      vmesh::VelocityMesh *vmesh = nullptr; /**< Velocity mesh. Contains all velocity blocks that exist
+                                             * in this spatial cell. Cells are identified by their unique
+                                             * global IDs.*/
+      vmesh::VelocityBlockContainer *blockContainer = nullptr;  /**< Velocity block data.*/
       std::vector<char> compressed_state_buffer;                     /**< Used by OCTREE and ZFP to store comprresed state representation of the VDF of this sc*/
       float mlp_error = {std::numeric_limits<float>::max()};         /**< Stores the loss function error of the MLP that was used for compression*/
       uint32_t mlp_epochs = {0};                                     /**< Store the number of epochs that the MLP was trained for*/
@@ -94,12 +94,12 @@ namespace spatial_cell {
       Real intersection_y,intersection_y_di,intersection_y_dj,intersection_y_dk;
       Real subcycleDt;
 
-      std::vector<vmesh::GlobalID> *velocity_block_with_content_list;         /**< List of existing cells with content, only up-to-date after
-                                                                               * call to update_has_content().*/
+      std::vector<vmesh::GlobalID> *velocity_block_with_content_list = nullptr;  /**< List of existing cells with content, only up-to-date after
+                                                                                 * call to update_has_content().*/
       vmesh::LocalID velocity_block_with_content_list_size;                   /**< Size of vector. Needed for MPI communication of size before actual list transfer.*/
-      std::vector<vmesh::GlobalID> *velocity_block_with_no_content_list;      /**< List of existing cells with no content, only up-to-date after
-                                                                               * call to update_has_content. This is also never transferred
-                                                                               * over MPI, so is invalid on remote cells.*/
+      std::vector<vmesh::GlobalID> *velocity_block_with_no_content_list = nullptr;  /**< List of existing cells with no content, only up-to-date after
+                                                                                    * call to update_has_content. This is also never transferred
+                                                                                    * over MPI, so is invalid on remote cells.*/
       // Constructor, destructor
       Population() {
          vmesh = new vmesh::VelocityMesh();
@@ -158,6 +158,8 @@ namespace spatial_cell {
          velocity_block_with_content_list_size = other.velocity_block_with_content_list_size;
       }
       const Population& operator=(const Population& other) {
+         if(this == &other) { return *this; }
+         
          delete vmesh;
          delete blockContainer;
          vmesh = new vmesh::VelocityMesh(*(other.vmesh));
@@ -183,10 +185,20 @@ namespace spatial_cell {
             P_R[i] = other.P_R[i];
             P_V[i] = other.P_V[i];
          }
-         velocity_block_with_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_content_list));
-         velocity_block_with_no_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_no_content_list));
-         velocity_block_with_content_list_size = other.velocity_block_with_content_list_size;
 
+         if(velocity_block_with_content_list == nullptr){
+            velocity_block_with_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_content_list));
+         } else {
+            *velocity_block_with_content_list = *other.velocity_block_with_content_list;
+         }
+         
+         if(velocity_block_with_no_content_list == nullptr){
+            velocity_block_with_no_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_no_content_list));
+         } else {
+            *velocity_block_with_no_content_list = *other.velocity_block_with_no_content_list;
+         }
+         
+         velocity_block_with_content_list_size = other.velocity_block_with_content_list_size;
          return *this;
       }
       void ResizeClear(const uint newSize) {
