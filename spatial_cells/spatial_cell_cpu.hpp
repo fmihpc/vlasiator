@@ -80,10 +80,10 @@ namespace spatial_cell {
       uint ACCSUBCYCLES;          /*!< number of subcyles for each cell*/
       vmesh::LocalID N_blocks;    /**< Number of velocity blocks, used when receiving velocity
                                    * mesh from remote neighbors using MPI.*/
-      vmesh::VelocityMesh *vmesh; /**< Velocity mesh. Contains all velocity blocks that exist
-                                   * in this spatial cell. Cells are identified by their unique
-                                   * global IDs.*/
-      vmesh::VelocityBlockContainer *blockContainer;  /**< Velocity block data.*/
+      vmesh::VelocityMesh *vmesh = nullptr; /**< Velocity mesh. Contains all velocity blocks that exist
+                                             * in this spatial cell. Cells are identified by their unique
+                                             * global IDs.*/
+      vmesh::VelocityBlockContainer *blockContainer = nullptr;  /**< Velocity block data.*/
       std::vector<char> compressed_state_buffer;                     /**< Used by OCTREE and ZFP to store comprresed state representation of the VDF of this sc*/
       float mlp_error = {std::numeric_limits<float>::max()};         /**< Stores the loss function error of the MLP that was used for compression*/
       uint32_t mlp_epochs = {0};                                     /**< Store the number of epochs that the MLP was trained for*/
@@ -94,6 +94,12 @@ namespace spatial_cell {
       Real intersection_y,intersection_y_di,intersection_y_dj,intersection_y_dk;
       Real subcycleDt;
 
+      std::vector<vmesh::GlobalID> *velocity_block_with_content_list = nullptr;  /**< List of existing cells with content, only up-to-date after
+                                                                                 * call to update_has_content().*/
+      vmesh::LocalID velocity_block_with_content_list_size;                   /**< Size of vector. Needed for MPI communication of size before actual list transfer.*/
+      std::vector<vmesh::GlobalID> *velocity_block_with_no_content_list = nullptr;  /**< List of existing cells with no content, only up-to-date after
+                                                                                    * call to update_has_content. This is also never transferred
+                                                                                    * over MPI, so is invalid on remote cells.*/
       // Constructor, destructor
       Population() {
          vmesh = new vmesh::VelocityMesh();
@@ -109,10 +115,17 @@ namespace spatial_cell {
          for (uint i=0; i<6; i++) {
             P[i] = P_R[i] = P_V[i] = 0;
          }
+         velocity_block_with_content_list = new std::vector<vmesh::GlobalID>(1);
+         velocity_block_with_no_content_list = new std::vector<vmesh::GlobalID>(1);
+         velocity_block_with_content_list->clear();
+         velocity_block_with_no_content_list->clear();
+         velocity_block_with_content_list_size = 0;
       }
       ~Population() {
          delete vmesh;
          delete blockContainer;
+         delete velocity_block_with_content_list;
+         delete velocity_block_with_no_content_list;
       }
       Population(const Population& other) {
          vmesh = new vmesh::VelocityMesh(*(other.vmesh));
@@ -138,8 +151,15 @@ namespace spatial_cell {
             P_R[i] = other.P_R[i];
             P_V[i] = other.P_V[i];
          }
+
+         // velocity_block_contents lists to be owned by pops
+         velocity_block_with_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_content_list));
+         velocity_block_with_no_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_no_content_list));
+         velocity_block_with_content_list_size = other.velocity_block_with_content_list_size;
       }
       const Population& operator=(const Population& other) {
+         if(this == &other) { return *this; }
+         
          delete vmesh;
          delete blockContainer;
          vmesh = new vmesh::VelocityMesh(*(other.vmesh));
@@ -165,6 +185,20 @@ namespace spatial_cell {
             P_R[i] = other.P_R[i];
             P_V[i] = other.P_V[i];
          }
+
+         if(velocity_block_with_content_list == nullptr){
+            velocity_block_with_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_content_list));
+         } else {
+            *velocity_block_with_content_list = *other.velocity_block_with_content_list;
+         }
+         
+         if(velocity_block_with_no_content_list == nullptr){
+            velocity_block_with_no_content_list = new std::vector<vmesh::GlobalID>(*(other.velocity_block_with_no_content_list));
+         } else {
+            *velocity_block_with_no_content_list = *other.velocity_block_with_no_content_list;
+         }
+         
+         velocity_block_with_content_list_size = other.velocity_block_with_content_list_size;
          return *this;
       }
       void ResizeClear(const uint newSize) {
@@ -372,12 +406,6 @@ namespace spatial_cell {
       uint sysBoundaryLayer;                                                  /**< Layers counted from closest systemBoundary. If 0 then it has not
                                                                                * been computed. First sysboundary layer is layer 1.*/
       int sysBoundaryLayerNew;                                                /** needed (by DCCRG?), do not remove. */
-      std::vector<vmesh::GlobalID> *velocity_block_with_content_list;         /**< List of existing cells with content, only up-to-date after
-                                                                               * call to update_has_content().*/
-      vmesh::LocalID velocity_block_with_content_list_size;                   /**< Size of vector. Needed for MPI communication of size before actual list transfer.*/
-      std::vector<vmesh::GlobalID> *velocity_block_with_no_content_list;      /**< List of existing cells with no content, only up-to-date after
-                                                                               * call to update_has_content. This is also never transferred
-                                                                               * over MPI, so is invalid on remote cells.*/
       static uint64_t mpi_transfer_type;                                      /**< Which data is transferred by the mpi datatype given by spatial cells.*/
       static bool mpiTransferAtSysBoundaries;                                 /**< Do we only transfer data at boundaries (true), or in the whole system (false).*/
 
@@ -716,8 +744,8 @@ namespace spatial_cell {
    inline uint64_t SpatialCell::get_cell_memory_size() {
       uint64_t size = 0;
       size += 2 * WID3 * sizeof(Realf);
-      size += velocity_block_with_content_list->size() * sizeof(vmesh::GlobalID);
-      size += velocity_block_with_no_content_list->size() * sizeof(vmesh::GlobalID);
+      //size += velocity_block_with_content_list->size() * sizeof(vmesh::GlobalID);
+      //size += velocity_block_with_no_content_list->size() * sizeof(vmesh::GlobalID);
       size += CellParams::N_SPATIAL_CELL_PARAMS * sizeof(Real);
       size += bvolderivatives::N_BVOL_DERIVATIVES * sizeof(Real);
 
@@ -737,14 +765,15 @@ namespace spatial_cell {
       uint64_t capacity = 0;
 
       capacity += 2 * WID3 * sizeof(Realf);
-      capacity += velocity_block_with_content_list->capacity()  * sizeof(vmesh::GlobalID);
-      capacity += velocity_block_with_no_content_list->capacity()  * sizeof(vmesh::GlobalID);
       capacity += CellParams::N_SPATIAL_CELL_PARAMS * sizeof(Real);
       capacity += bvolderivatives::N_BVOL_DERIVATIVES * sizeof(Real);
 
       for (size_t p=0; p<populations.size(); ++p) {
         capacity += populations[p].vmesh->capacityInBytes();
         capacity += populations[p].blockContainer->capacityInBytes();
+        capacity += populations[p].velocity_block_with_content_list->capacity()  * sizeof(vmesh::GlobalID);
+        capacity += populations[p].velocity_block_with_no_content_list->capacity()  * sizeof(vmesh::GlobalID);
+
       }
 
       return capacity;
