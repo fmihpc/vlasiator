@@ -1827,10 +1827,7 @@ namespace SBC {
       // }
 
       // If a previous communicator existed, destroy it.
-      if (communicator != MPI_COMM_NULL) {
-         MPI_Comm_free(&communicator);
-         communicator = MPI_COMM_NULL;
-      }
+      freeIonosphereCommunicator();
 
       // Whether or not the current rank is coupling inwards from fsgrid was determined at
       // grid initialization time and does not change during runtime.
@@ -1851,6 +1848,14 @@ namespace SBC {
 
       // Make sure all tasks know which task on MPI_COMM_WORLD does the writing
       MPI_Allreduce(&writingRankInput, &writingRank, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+   }
+
+   // ionosphereGrid is a global, so its destructor would only run after MPI_Finalize.
+   void SphericalTriGrid::freeIonosphereCommunicator() {
+      if (communicator != MPI_COMM_NULL) {
+         MPI_Comm_free(&communicator);
+         communicator = MPI_COMM_NULL;
+      }
    }
 
    // Calculate upmapped potential at the given coordinates,

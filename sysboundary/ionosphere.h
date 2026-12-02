@@ -194,6 +194,7 @@ namespace SBC {
       void normalizeRadius(Node& n, Real R); /*!< Scale all coordinates onto sphere with radius R */
       void updateConnectivity();          /*!< Re-link elements and nodes */
       void updateIonosphereCommunicator(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid, fsgrids::technicalspan technical, FieldSolverGrid &fsgrid); /*!< (Re-)create the subcommunicator for ionosphere-internal communication */
+      void freeIonosphereCommunicator(); /*!< Free the ionosphere subcommunicator, if any. Call before MPI_Finalize. */
       void initializeTetrahedron();       /*!< Initialize grid as a base tetrahedron */
       void initializeOctahedron();        /*!< Initialize grid as a base octahedron */
       void initializeIcosahedron();       /*!< Initialize grid as a base icosahedron */

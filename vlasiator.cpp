@@ -619,6 +619,7 @@ int simulate(int argn,char* args[]) {
       logFile.close();
       if (P::diagnosticInterval != 0) diagnostic.close();
 
+      SBC::ionosphereGrid.freeIonosphereCommunicator();
       fsgrid.finalize();
 
       MPI_Finalize();
@@ -1463,6 +1464,8 @@ int simulate(int argn,char* args[]) {
    if (P::diagnosticInterval != 0) {
       diagnostic.close();
    }
+
+   SBC::ionosphereGrid.freeIonosphereCommunicator();
 
    return 0;
 }
