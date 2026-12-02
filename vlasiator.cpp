@@ -622,7 +622,7 @@ int simulate(int argn,char* args[]) {
       SBC::ionosphereGrid.freeIonosphereCommunicator();
       fsgrid.finalize();
 
-      MPI_Finalize();
+      // main() finalizes MPI after mpiGrid and the other locals are destroyed
       return 0;
    }
 
