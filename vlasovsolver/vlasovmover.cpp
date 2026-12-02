@@ -727,6 +727,7 @@ void calculateSpatialTranslation(
       // if dt=0.0 and initialization == true, we are either initializing or load balancing.
       // hence we can just calculate the moments and return.
       calculateMoments_R(mpiGrid,localCells,true,true);
+      calculateTrueMomentsPostTranslation(mpiGrid);
       return;
    }
 
@@ -819,6 +820,8 @@ void calculateSpatialTranslation(
             calculateMoments_R(mpiGrid,tc_propagated_cells.at(tc),true);
          }
       }
+      calculateTrueMomentsPostTranslation(mpiGrid);
+
       return;
    }
 
@@ -1679,9 +1682,9 @@ void initializeTrueMomentSets(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry
          for (int tc=0; tc<=P::currentMaxTimeclass; tc++) {
             Population& pop = SC->get_population(popID, tc);
             for (uint mset = 0; mset < (uint)P::tcInterpolationPoints; ++mset) {
-               pop.popTrueRho[mset] = pop.popTrueRho.back();
-               pop.popTrueV[mset] = pop.popTrueV.back();
-               pop.popTrueP[mset] = pop.popTrueP.back();
+               pop.popTrueRho[mset] = pop.RHO;
+               pop.popTrueV[mset] = std::array<Real,3>{pop.V[0], pop.V[1], pop.V[2]};
+               pop.popTrueP[mset] = std::array<Real,6>{pop.P[0], pop.P[1], pop.P[2], pop.P[3], pop.P[4], pop.P[5]};
             }
 
             // set the timestamp to go backwards in time
@@ -1692,10 +1695,10 @@ void initializeTrueMomentSets(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry
          }
       }
       for (uint mset = 0; mset < (uint)P::tcInterpolationPoints; ++mset) {
-         SC->trueRhom[mset] = SC->trueRhom.back();
-         SC->trueRhoq[mset] = SC->trueRhoq.back();
-         SC->trueV[mset] = SC->trueV.back();
-         SC->trueP[mset] = SC->trueP.back();
+         SC->trueRhom[mset] = SC->parameters[CellParams::RHOM];
+         SC->trueRhoq[mset] = SC->parameters[CellParams::RHOQ];
+         SC->trueV[mset] = std::array<Real,3>{SC->parameters[CellParams::VX], SC->parameters[CellParams::VY], SC->parameters[CellParams::VZ]};
+         SC->trueP[mset] = std::array<Real,6>{SC->parameters[CellParams::P_11], SC->parameters[CellParams::P_12], SC->parameters[CellParams::P_13], SC->parameters[CellParams::P_22], SC->parameters[CellParams::P_23], SC->parameters[CellParams::P_33]};
       }
 
       // set the timestamp to go backwards in time
