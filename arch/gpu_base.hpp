@@ -250,6 +250,7 @@ struct GPUMemoryManager {
    std::vector<size_t> sessionPointerOffset;
    std::vector<uint> sessionPointerDevice;
    std::vector<size_t> sessionAllocationSizes;
+   std::vector<size_t> freedPointerIndices; // released by freePointer, handed out again by createPointer
    std::mutex memoryMutex;
    bool sessionOn = false;
    size_t dev_sessionSize = 0;
@@ -294,6 +295,12 @@ struct GPUMemoryManager {
       }
 
       std::lock_guard<std::mutex> lock(memoryMutex);
+
+      if (!freedPointerIndices.empty()) {
+         pointerIndex = freedPointerIndices.back();
+         freedPointerIndices.pop_back();
+         return true;
+      }
 
       // Leave first pointer empty
       if (maxPointerIndex == 0) {
@@ -691,6 +698,9 @@ struct GPUMemoryManager {
       allocationSizes[pointerIndex] = (size_t)(0);
       pointerDevice[pointerIndex] = NO_POINTER_DEVICE;
       gpuMemoryPointers[pointerIndex] = nullptr;
+      freedPointerIndices.push_back(pointerIndex);
+      // The slot may be handed to someone else now
+      pointerIndex = 0;
 
       return true;
    }
@@ -785,6 +795,7 @@ struct GPUMemoryManager {
       gpuMemoryPointers.clear();
       allocationSizes.clear();
       pointerDevice.clear();
+      freedPointerIndices.clear();
       sessionPointerOffset.clear();
       sessionOn = false;
       dev_sessionSize = 0;
