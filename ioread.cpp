@@ -2030,6 +2030,8 @@ bool readFsgridDecomposition(vlsv::ParallelReader& file, std::array<fsgrid::Task
       for (int i = 0; i < 2 * fsgridInputRanks; i += 2) {
          mesh_domain_sizes.push_back(domainInfo[i]);
       }
+      delete[] domainInfo;
+      domainInfo = NULL;
       list<pair<string, string>> mesh_attribs;
       mesh_attribs.push_back(make_pair("name", "fsgrid"));
       std::vector<fsgrid::FsSize_t> rank_first_ids(fsgridInputRanks);
