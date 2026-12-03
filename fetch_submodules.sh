@@ -1,5 +1,12 @@
 #!/bin/bash
 
+# Usage:
+# ./fetch_submodules.sh
+#   (Default behaviour) fetches submodules
+# ./fetch_submodules.sh --verify
+#   Verifies the hash and changes of the submodules/
+#   (does NOT fetch/update the submodules)
+
 set -e   # Abort on error
 
 # Header-only / source dependencies that used to be git submodules.
