@@ -23,10 +23,27 @@ VECTORCLASS_COMMIT="f4617df57e17efcd754f5bbe0ec87883e0ed9ce6"
 VECTORCLASS_ADDON_COMMIT="600d67becf8144cff4da77b47dd832ce9a98ab2e"
 HASHINATOR_COMMIT="4ec66208bb5d820e766cfa0765a903ba5de4e4ca"
 
+if [ "$1" = "--verify" ]; then
+    VERIFY_HEAD_HASH=1
+else
+    VERIFY_HEAD_HASH=0
+fi
+
 git_use_commit() {
 	if [[ z$1 != "z" ]]; then
-		git fetch origin "$1"
-		git checkout "$1"
+        if [[ $VERIFY_HEAD_HASH -eq 0 ]]; then
+            git fetch origin "$1"
+            git checkout "$1"
+        else
+            HEAD_HASH=$(git rev-parse HEAD)
+            if [ $HEAD_HASH != $1 ]; then
+                echo -e "WARNING!"
+                echo -e "HEAD commit at $HEAD_HASH"
+                echo -e "Suppose to be at $1"
+            else
+                echo -e "OK: hash matched"
+            fi
+        fi
 	fi
 }
 
@@ -41,11 +58,15 @@ fetch_submodule() {
 	local dir="$1" commit="$2"
 	shift 2
 
+    echo "$dir:"
+
 	if [[ ! -d "$dir" ]]; then
 		git clone --depth=1 "$@"
 	fi
 
 	(cd "$dir" && git_use_commit "$commit")
+
+    echo ""
 }
 
 mkdir -p submodules
