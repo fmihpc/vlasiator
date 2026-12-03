@@ -36,12 +36,16 @@ git_use_commit() {
             git checkout "$1"
         else
             HEAD_HASH=$(git rev-parse HEAD)
+            CHANGED=$(git status | tail -n 1)
             if [ $HEAD_HASH != $1 ]; then
                 echo -e "WARNING!"
                 echo -e "HEAD commit at $HEAD_HASH"
                 echo -e "Suppose to be at $1"
             else
                 echo -e "OK: hash matched"
+            fi
+            if [[ $CHANGED != "nothing to commit, working tree clean" ]]; then
+                echo "Reminder: \`git status\` shows changes in the directory"
             fi
         fi
 	fi
