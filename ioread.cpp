@@ -285,6 +285,8 @@ bool readNBlocks(vlsv::ParallelReader& file, const std::string& meshName,
    for (uint i_domain = 0; i_domain < N_domains; ++i_domain) {
       N_spatialCells += domainInfo[2 * i_domain];
    }
+   delete[] domainInfo;
+   domainInfo = NULL;
    nBlocks.resize(N_spatialCells);
 
    #pragma omp parallel for
@@ -298,7 +300,8 @@ bool readNBlocks(vlsv::ParallelReader& file, const std::string& meshName,
 
    // Iterate over all particle species and read in BLOCKSPERCELL array
    // to all processes, and add the values to nBlocks
-   uint64_t* buffer = new uint64_t[N_spatialCells];
+   // file.read() allocates a new array on every call
+   uint64_t* buffer = NULL;
    for (set<string>::const_iterator s = speciesNames.begin(); s != speciesNames.end(); ++s) {
       attribsIn.clear();
       attribsIn.push_back(make_pair("mesh", meshName));
@@ -315,9 +318,9 @@ bool readNBlocks(vlsv::ParallelReader& file, const std::string& meshName,
       for (size_t i = 0; i < N_spatialCells; ++i) {
          nBlocks[i] += buffer[i];
       }
+      delete[] buffer;
+      buffer = NULL;
    }
-   delete[] buffer;
-   buffer = NULL;
    return success;
 }
 
