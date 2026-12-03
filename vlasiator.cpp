@@ -580,9 +580,6 @@ int simulate(int argn,char* args[]) {
    initializeDataReducers(&outputReducer, &diagnosticReducer);
    initDROsTimer.stop();
 
-   // Free up memory:
-   readparameters.~Readparameters();
-
    if(P::writeFullBGB) {
       logFile << "Writing out full BGB components and derivatives and exiting." << endl << writeVerbose;
 
