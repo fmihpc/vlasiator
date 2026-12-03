@@ -327,6 +327,13 @@ bool writeVelocityDistributionData(const uint popID, Writer& vlsvWriter,
 
    // Write the subarrays
    vlsvWriter.endMultiwrite("BLOCKVARIABLE", attribs);
+#ifdef USE_GPU
+   // Allocated again for the next population; vlsv has written or copied the data
+   if (IObuffer) {
+      CHK_ERR(gpuFreeHost(IObuffer));
+      IObuffer = 0;
+   }
+#endif
 
    if (globalSuccess(success, "(MAIN) writeGrid: ERROR: Failed to fill temporary velocityBlockData array", MPI_COMM_WORLD) == false) {
       vlsvWriter.close();
