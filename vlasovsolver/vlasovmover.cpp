@@ -513,7 +513,7 @@ void calculateAcceleration(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& 
          // volume) do not need to be propagated:
          phiprof::Timer gatherTimer {"Gather subcycles and propagated cells"};
          vector<CellID> acceleratedCells;
-         #pragma omp parallel for
+         #pragma omp parallel for reduction(max:maxSubcycles)
          for (size_t c=0; c<cells.size(); ++c) {
             SpatialCell* SC = mpiGrid[cells[c]];
             const vmesh::VelocityMesh* vmesh = SC->get_velocity_mesh(popID);
