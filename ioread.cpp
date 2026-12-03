@@ -1199,6 +1199,8 @@ bool readBlockData(vlsv::ParallelReader& file, const string& meshName, const vec
          logFile << "(RESTART): This must be a non Asterix Restart" << endl << write;
          if (file.getArrayInfo("BLOCKVARIABLE",attribs,arraySize,vectorSize,dataType,byteSize) == false) {
             logFile << "(RESTART)  ERROR: Failed to read BLOCKVARIABLE INFO" << endl << write;
+            delete[] blocksPerCell;
+            delete[] offsetArray;
             return false;
          }
       }
