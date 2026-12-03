@@ -376,10 +376,16 @@ bool belongsToLayer(const int layer, const int x, const int y, const int z,
                belongs = true;
                return belongs;
 
-            } else if (layer > 1 && tech.sysBoundaryLayer == layer - 1) {
-               // in all other layers, boundary cell belongs if it has a neighbor in the previous layer
-               belongs = true;
-               return belongs;
+            } else if (layer > 1) {
+               // other threads may be assigning this neighbour to the current layer
+               int neighbourLayer;
+               #pragma omp atomic read
+               neighbourLayer = tech.sysBoundaryLayer;
+               if (neighbourLayer == layer - 1) {
+                  // in all other layers, boundary cell belongs if it has a neighbor in the previous layer
+                  belongs = true;
+                  return belongs;
+               }
             }
          }
       }
@@ -539,6 +545,8 @@ void SysBoundary::classifyCells(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::C
 
             if (belongsToLayer(layer, stencil.i, stencil.j, stencil.k, technical, stencil)) {
 
+               // neighbours read this concurrently in belongsToLayer()
+               #pragma omp atomic write
                tech.sysBoundaryLayer = layer;
 
                if (layer > 2 && (tech.sysBoundaryFlag == sysboundarytype::IONOSPHERE ||
