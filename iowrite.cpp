@@ -1896,7 +1896,10 @@ bool writeGrid(
       MPI_Info_free(&MPIinfo);
    }
 
-   vlsvWriter.setBuffer(P::vlsvBufferSize);
+   // setBuffer(0) allocates a zero-size array that ~Writer never frees
+   if (P::vlsvBufferSize > 0) {
+      vlsvWriter.setBuffer(P::vlsvBufferSize);
+   }
 
    phiprof::Timer metadataTimer{"metadataIO"};
 
@@ -2154,7 +2157,10 @@ bool writeRestart(
 
    openTimer.stop();
 
-   vlsvWriter.setBuffer(P::vlsvBufferSize);
+   // setBuffer(0) allocates a zero-size array that ~Writer never frees
+   if (P::vlsvBufferSize > 0) {
+      vlsvWriter.setBuffer(P::vlsvBufferSize);
+   }
 
    phiprof::Timer metadataTimer{"metadataIO"};
 
