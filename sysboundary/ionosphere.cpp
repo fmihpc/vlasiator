@@ -73,7 +73,6 @@ namespace SBC {
    SphericalTriGrid ionosphereGrid; /*!< Ionosphere finite element grid */
 
    std::vector<IonosphereSpeciesParameters> Ionosphere::speciesParams;
-   std::vector<IonosphereSpeciesParameters*> Ionosphere::speciesParamsRead;
 
    // Static ionosphere member variables
    Real Ionosphere::innerRadius;
@@ -3038,7 +3037,11 @@ namespace SBC {
 
    Ionosphere::Ionosphere() : SysBoundaryCondition() {}
 
-   Ionosphere::~Ionosphere() {}
+   Ionosphere::~Ionosphere() {
+      for (IonosphereSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    void Ionosphere::addParameters() {
 

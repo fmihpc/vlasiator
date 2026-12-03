@@ -49,11 +49,14 @@
 
 namespace SBC {
 
-   std::vector<CopysphereSpeciesParameters*> Copysphere::speciesParamsRead;
    std::vector<CopysphereSpeciesParameters> Copysphere::speciesParams;
    Copysphere::Copysphere(): SysBoundaryCondition() {}
 
-   Copysphere::~Copysphere() {}
+   Copysphere::~Copysphere() {
+      for (CopysphereSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    void Copysphere::addParameters() {
       Readparameters::add<Real>("copysphere.centerX", "X coordinate of copysphere center (m)",this->center[0],0.0);

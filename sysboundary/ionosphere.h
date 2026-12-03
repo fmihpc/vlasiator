@@ -618,7 +618,7 @@ namespace SBC {
       virtual std::string getName() const override;
       virtual uint getIndex() const override;
       static Real radius; /*!< Radius of the inner simulation boundary */
-      static std::vector<IonosphereSpeciesParameters*> speciesParamsRead;
+      std::vector<IonosphereSpeciesParameters*> speciesParamsRead;
       static std::vector<IonosphereSpeciesParameters> speciesParams;
 
       // Parameters of the ionosphere model

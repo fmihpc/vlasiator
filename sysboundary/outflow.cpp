@@ -48,7 +48,11 @@ using namespace std;
 
 namespace SBC {
    Outflow::Outflow() : OuterBoundaryCondition() {}
-   Outflow::~Outflow() {}
+   Outflow::~Outflow() {
+      for (OutflowSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    void Outflow::addParameters() {
       const string defStr = "Copy";

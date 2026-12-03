@@ -51,7 +51,11 @@ namespace SBC {
       }
    }
 
-   Inflow::~Inflow() {}
+   Inflow::~Inflow() {
+      for (InflowSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    void Inflow::initSysBoundary(creal& t, Project& project) {
       // The array of bool describes which of the faces are to have inflow boundary
