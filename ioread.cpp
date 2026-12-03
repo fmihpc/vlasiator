@@ -928,6 +928,8 @@ bool _readBlockDataCompressionMLP(vlsv::ParallelReader & file,
                ASTERIX::overwrite_cellids_vdf_single_cell<Realf>(b._cids, popID,sc,column,b._vcoords, b._vspace, b._map);
             }
          }
+         // PhaseSpaceUnion leaves freeing the weights to its user
+         free(b._network_weights);
       }else{
          char* ptr=nullptr;
          if (file.readArray("BLOCKVARIABLE", attribs, scanBytesPerCell[0], 0, ptr) == false) {
