@@ -584,7 +584,11 @@ __host__ void gpu_acc_allocate(
 /* Deallocation at end of simulation */
 __host__ void gpu_acc_deallocate() {
    if (host_columnOffsetData != NULL) {
-      // delete[] host_columnOffsetData;
+      // Placement-new into pinned memory, so delete[] cannot release it
+      for (uint i=0; i<allocationCount; ++i) {
+         host_columnOffsetData[i].~ColumnOffsets();
+      }
+      CHK_ERR( gpuFreeHost(host_columnOffsetData) );
    }
    host_columnOffsetData = NULL;
 }
