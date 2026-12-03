@@ -123,10 +123,13 @@ namespace vmesh {
 #endif
    };
 
-   inline VelocityBlockContainer::VelocityBlockContainer() {
+   // GPU members constructed in place: assigning temporaries leaks with hashinator before its move-assignment fix
+   inline VelocityBlockContainer::VelocityBlockContainer()
 #ifdef USE_GPU
-      block_data = split::SplitVector<Realf>(INIT_VMESH_SIZE*WID3);
-      parameters = split::SplitVector<Real>(INIT_VMESH_SIZE*BlockParams::N_VELOCITY_BLOCK_PARAMS);
+      : block_data(INIT_VMESH_SIZE*WID3), parameters(INIT_VMESH_SIZE*BlockParams::N_VELOCITY_BLOCK_PARAMS)
+#endif
+   {
+#ifdef USE_GPU
       cachedCapacity = INIT_VMESH_SIZE;
       cachedSize = 0;
 #else
@@ -141,10 +144,12 @@ namespace vmesh {
 
    inline VelocityBlockContainer::~VelocityBlockContainer() {}
 
-   inline VelocityBlockContainer::VelocityBlockContainer(const VelocityBlockContainer& other) {
+   inline VelocityBlockContainer::VelocityBlockContainer(const VelocityBlockContainer& other)
 #ifdef USE_GPU
-      block_data = split::SplitVector<Realf>(other.cachedCapacity*WID3);
-      parameters = split::SplitVector<Real>(other.cachedCapacity*BlockParams::N_VELOCITY_BLOCK_PARAMS);
+      : block_data(other.cachedCapacity*WID3), parameters(other.cachedCapacity*BlockParams::N_VELOCITY_BLOCK_PARAMS)
+#endif
+   {
+#ifdef USE_GPU
       // Overwrite is like a copy assign but takes a stream
       gpuStream_t stream = gpu_getStream();
       block_data.overwrite(other.block_data,stream);
@@ -221,8 +226,11 @@ namespace vmesh {
       cachedSize = 0;
       if (shrink) {
          cachedCapacity = 1;
-         block_data = split::SplitVector<Realf>(WID3);
-         parameters = split::SplitVector<Real>(BlockParams::N_VELOCITY_BLOCK_PARAMS);
+         // Shrink in place rather than assign temporaries (see the constructor)
+         block_data.clear();
+         block_data.reallocate(WID3);
+         parameters.clear();
+         parameters.reallocate(BlockParams::N_VELOCITY_BLOCK_PARAMS);
       }
 #else
       if (shrink) {
