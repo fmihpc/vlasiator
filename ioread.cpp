@@ -1667,6 +1667,9 @@ bool exec_readGrid(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid
    if (file.open(name, MPI_COMM_WORLD, MASTER_RANK, MPIinfo) == false) {
       success = false;
    }
+   if (MPIinfo != MPI_INFO_NULL) {
+      MPI_Info_free(&MPIinfo);
+   }
    exitOnError(success, "(RESTART) Could not open file", MPI_COMM_WORLD);
 
    // Around May 2015 time was renamed from "t" to "time", we try to read both,
