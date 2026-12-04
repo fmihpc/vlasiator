@@ -28,6 +28,7 @@
 #define	READ_GAUSSIAN_POPULATION_H
 
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 #include "../definitions.h"

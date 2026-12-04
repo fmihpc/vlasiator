@@ -46,7 +46,7 @@ Realf interpolateNuFromArray(
    const Real Taniso, const Real betaParallel);
 
 void computePitchAngleDiffusionParameters(
-   SpatialCell& cell,
+   spatial_cell::SpatialCell& cell,
    const uint popID,const size_t CellIdx, bool& currentSpatialLoopComplete,
    Realf& sparsity, std::array<Real,3>& b, Real& nu0
    );

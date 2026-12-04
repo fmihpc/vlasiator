@@ -22,6 +22,10 @@
 #ifndef CPU_ACC_SEMILAG_H
 #define CPU_ACC_SEMILAG_H
 
+#include <vector>
+#include <dccrg.hpp>
+#include <dccrg_cartesian_geometry.hpp>
+
 #include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 

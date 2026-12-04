@@ -24,6 +24,8 @@
 #ifndef CPU_1D_PQM_H
 #define CPU_1D_PQM_H
 
+#include <cmath>
+
 #include "vec.h"
 #include "cpu_slope_limiters.hpp"
 #include "cpu_face_estimates.hpp"

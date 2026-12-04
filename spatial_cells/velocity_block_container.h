@@ -23,11 +23,13 @@
 #ifndef VELOCITY_BLOCK_CONTAINER_H
 #define VELOCITY_BLOCK_CONTAINER_H
 
+#include <iostream>
 #include <vector>
 #include <stdio.h>
 #include <unistd.h>
 
 #include "../common.h"
+#include "../memoryallocation.h"
 
 #if defined(DEBUG_VLASIATOR) || defined(DEBUG_SPATIAL_CELL)
    #ifndef DEBUG_VBC
@@ -36,6 +38,8 @@
 #endif
 
 #ifdef DEBUG_VBC
+#include <cassert>
+#include <mpi.h>
 #include <sstream>
 #endif
 

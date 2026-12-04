@@ -37,7 +37,7 @@ void report_cell_and_block_counts(const dccrg::Dccrg<spatial_cell::SpatialCell,d
  *  for example when estimating refinement memory usage
  */
 void report_memory_consumption(
-   const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+   const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
    double extra_bytes = 0.0
 );
 
