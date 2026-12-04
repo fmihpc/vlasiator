@@ -27,9 +27,7 @@ Spatial cell class for Vlasiator that supports a variable number of velocity blo
 #ifndef VLASIATOR_SPATIAL_CELL_CPU_HPP
 #define VLASIATOR_SPATIAL_CELL_CPU_HPP
 
-#include <algorithm>
 #include <cmath>
-#include <fstream>
 #include <iostream>
 #include <mpi.h>
 #include <limits>
@@ -39,12 +37,9 @@ Spatial cell class for Vlasiator that supports a variable number of velocity blo
 #include <unordered_map>
 #include <set>
 #include <map>
-#include <phiprof.hpp>
 #include <tuple>
 
-#include "../memoryallocation.h"
 #include "../common.h"
-#include "../parameters.h"
 #include "../definitions.h"
 
 #include "velocity_mesh_cpu.h"

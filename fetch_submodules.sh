@@ -17,11 +17,11 @@ set -e   # Abort on error
 # redundant fetches on every run.
 
 FSGRID_COMMIT="34f8ffbe72db0fe3119d9013a21bc4df117b5307"
-DCCRG_COMMIT="ee1c17691ba03d4ccddc3d61cc5f9af2bee4b1d7"
+DCCRG_COMMIT="cf9c7edc49edb10d158e83e601da8249cb0f7223"
 EIGEN_COMMIT="3147391d946bb4b6c68edd901f2add6ac1f31f8c"
 VECTORCLASS_COMMIT="f4617df57e17efcd754f5bbe0ec87883e0ed9ce6"
 VECTORCLASS_ADDON_COMMIT="600d67becf8144cff4da77b47dd832ce9a98ab2e"
-HASHINATOR_COMMIT="4ec66208bb5d820e766cfa0765a903ba5de4e4ca"
+HASHINATOR_COMMIT="774331d936f0fb4bf476cdd8c4a420f7eccfa747"
 
 git_use_commit() {
 	if [[ z$1 != "z" ]]; then

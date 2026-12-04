@@ -28,7 +28,6 @@ Previous development version name was UtuShock
 
 #include <cstdlib>
 #include <iostream>
-#include <iomanip>
 #include <cmath>
 
 #include <vector>

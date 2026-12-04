@@ -48,11 +48,11 @@
 #include "phiprof.hpp"
 #include "parameters.h"
 #include "logger.h"
-#include "vlasovsolver/vlasovmover.h"
 #include "object_wrapper.h"
 #include "velocity_mesh_parameters.h"
 #include "sysboundary/ionosphere.h"
 #include "fieldtracing/fieldtracing.h"
+#include "mpiconversion.h"
 
 using namespace std;
 using namespace vlsv;
@@ -327,6 +327,13 @@ bool writeVelocityDistributionData(const uint popID, Writer& vlsvWriter,
 
    // Write the subarrays
    vlsvWriter.endMultiwrite("BLOCKVARIABLE", attribs);
+#ifdef USE_GPU
+   // Allocated again for the next population; vlsv has written or copied the data
+   if (IObuffer) {
+      CHK_ERR(gpuFreeHost(IObuffer));
+      IObuffer = 0;
+   }
+#endif
 
    if (globalSuccess(success, "(MAIN) writeGrid: ERROR: Failed to fill temporary velocityBlockData array", MPI_COMM_WORLD) == false) {
       vlsvWriter.close();
@@ -1896,7 +1903,10 @@ bool writeGrid(
       MPI_Info_free(&MPIinfo);
    }
 
-   vlsvWriter.setBuffer(P::vlsvBufferSize);
+   // setBuffer(0) allocates a zero-size array that ~Writer never frees
+   if (P::vlsvBufferSize > 0) {
+      vlsvWriter.setBuffer(P::vlsvBufferSize);
+   }
 
    phiprof::Timer metadataTimer{"metadataIO"};
 
@@ -2154,7 +2164,10 @@ bool writeRestart(
 
    openTimer.stop();
 
-   vlsvWriter.setBuffer(P::vlsvBufferSize);
+   // setBuffer(0) allocates a zero-size array that ~Writer never frees
+   if (P::vlsvBufferSize > 0) {
+      vlsvWriter.setBuffer(P::vlsvBufferSize);
+   }
 
    phiprof::Timer metadataTimer{"metadataIO"};
 

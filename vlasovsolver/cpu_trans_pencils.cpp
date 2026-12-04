@@ -1,4 +1,5 @@
-#include "../grid.h"
+#include "../parameters.h"
+#include "../spatial_cells/spatial_cell_wrapper.hpp"
 using namespace std;
 using namespace spatial_cell;
 

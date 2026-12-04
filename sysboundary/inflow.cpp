@@ -29,12 +29,12 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include "../fieldsolver/fs_common.h"
 #include "../object_wrapper.h"
-#include "../vlasovsolver/vlasovmover.h"
 #include "../grid.h"
 #include "inflow.h"
+#include "../parameters.h"
 #include <limits>
+#include <sstream>
 
 #ifdef DEBUG_VLASIATOR
 #define DEBUG_INFLOW
@@ -51,7 +51,11 @@ namespace SBC {
       }
    }
 
-   Inflow::~Inflow() {}
+   Inflow::~Inflow() {
+      for (InflowSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    void Inflow::initSysBoundary(creal& t, Project& project) {
       // The array of bool describes which of the faces are to have inflow boundary

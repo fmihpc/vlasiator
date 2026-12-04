@@ -74,7 +74,6 @@ namespace projects {
       Real maxwCutoff;
       std::vector<DispersionSpeciesParameters> speciesParams;
       std::vector<DispersionSpeciesParameters*> speciesParamsRead;
-      uint seed;
 
       static Real rndRho, rndVel[3];
       #pragma omp threadprivate(rndRho,rndVel)

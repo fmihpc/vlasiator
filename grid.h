@@ -25,13 +25,11 @@
 
 #include "definitions.h"
 #include "spatial_cells/spatial_cell_wrapper.hpp"
-#include "spatial_cells/block_adjust_wrapper.hpp"
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
-#include "fsgrid.hpp"
+#include <fsgrid.hpp>
 #include "sysboundary/sysboundary.h"
 #include "projects/project.h"
-#include <string>
 
 struct FieldSolverData {
    FieldSolverGrid& fsgrid;

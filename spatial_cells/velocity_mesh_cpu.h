@@ -24,12 +24,8 @@
 #define VELOCITY_MESH_CPU_H
 
 #include <iostream>
-#include <algorithm>
-#include <sstream>
 #include <stdint.h>
 #include <vector>
-#include <unordered_map>
-#include <set>
 #include <cmath>
 
 //#include "object_wrapper.h"

@@ -23,7 +23,6 @@
 #define ARCH_MOMENTS_H
 
 #include <vector>
-#include <limits>
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
 

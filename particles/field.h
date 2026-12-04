@@ -26,7 +26,6 @@
 #define Vec3d Eigen::Vector3d
 
 #include "boundaries.h"
-#include "particleparameters.h"
 
 // A 3D cartesian vector field with suitable interpolation properties for
 // particle pushing

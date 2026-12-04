@@ -49,8 +49,6 @@
 #include "test_fp/test_fp.h"
 #include "testHall/testHall.h"
 #include "verificationLarmor/verificationLarmor.h"
-#include "../backgroundfield/backgroundfield.h"
-#include "../backgroundfield/constantfield.hpp"
 #include "Shocktest/Shocktest.h"
 #include "LossCone/LossCone.h"
 #include "../sysboundary/sysboundarycondition.h"

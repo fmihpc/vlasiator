@@ -22,6 +22,7 @@
 #include <random>
 #include "distribution.h"
 #include "particles.h"
+#include "physconst.h"
 
 Distribution::Distribution(std::default_random_engine& _rand) : rand(_rand) {
    mass = ParticleParameters::mass;

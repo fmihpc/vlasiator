@@ -22,8 +22,6 @@
  */
 
 #include <cstdlib>
-#include <iostream>
-#include <iomanip>
 #include <cmath>
 
 #include "../../common.h"
@@ -33,6 +31,7 @@
 #include "../../backgroundfield/constantfield.hpp"
 
 #include "LossCone.h"
+#include "../../parameters.h"
 
 using namespace spatial_cell;
 

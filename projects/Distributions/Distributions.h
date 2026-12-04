@@ -56,7 +56,6 @@ namespace projects {
                                                       const uint popID
                                                      ) const override;
 
-      uint seed;
       Real rho[2];
       Real rhoRnd[2];
       Real Tx[2];

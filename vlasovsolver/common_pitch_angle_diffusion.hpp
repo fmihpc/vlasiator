@@ -21,11 +21,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <zoltan.h>
-#include <dccrg.hpp>
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
-#include <dccrg_cartesian_geometry.hpp>
 
 #ifdef USE_GPU
 #include "gpu_pitch_angle_diffusion.hpp"
@@ -46,7 +42,7 @@ Realf interpolateNuFromArray(
    const Real Taniso, const Real betaParallel);
 
 void computePitchAngleDiffusionParameters(
-   SpatialCell& cell,
+   spatial_cell::SpatialCell& cell,
    const uint popID,const size_t CellIdx, bool& currentSpatialLoopComplete,
    Realf& sparsity, std::array<Real,3>& b, Real& nu0
    );

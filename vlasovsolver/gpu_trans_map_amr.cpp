@@ -25,7 +25,6 @@
 #include "../memoryallocation.h"
 
 #include "gpu_1d_ppm_nonuniform.hpp"
-//#include "gpu_1d_ppm_nonuniform_conserving.hpp"
 
 #include "gpu_trans_map_amr.hpp"
 #include "cpu_trans_pencils.hpp"

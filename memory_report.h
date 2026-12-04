@@ -22,7 +22,6 @@
 #ifndef MEMORY_REPORT_H
 #define MEMORY_REPORT_H
 
-#include "definitions.h"
 #include "spatial_cells/spatial_cell_wrapper.hpp"
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
@@ -37,7 +36,7 @@ void report_cell_and_block_counts(const dccrg::Dccrg<spatial_cell::SpatialCell,d
  *  for example when estimating refinement memory usage
  */
 void report_memory_consumption(
-   const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+   const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
    double extra_bytes = 0.0
 );
 

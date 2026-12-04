@@ -21,7 +21,6 @@
  */
 #include <vector>
 #include "particles.h"
-#include "physconst.h"
 #include "relativistic_math.h"
 #include "vlsv_writer.h"
 

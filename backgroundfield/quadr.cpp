@@ -25,6 +25,7 @@ This file is part of Vlasiator.
 
 #include <math.h>
 #include <stdlib.h>
+#include <iostream>
 
 #include "quadr.hpp"
 

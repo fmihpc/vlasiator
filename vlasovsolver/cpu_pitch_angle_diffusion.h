@@ -21,9 +21,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <zoltan.h>
 #include <dccrg.hpp>
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include <dccrg_cartesian_geometry.hpp>
 

@@ -20,7 +20,6 @@
  */
 
 #include "velocity_mesh_parameters.h"
-#include <iostream>
 #include <cstdlib>
 
 #ifdef USE_GPU

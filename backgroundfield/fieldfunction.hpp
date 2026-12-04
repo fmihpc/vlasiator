@@ -25,7 +25,6 @@ Background magnetic field class of Vlasiator.
 #ifndef FIELDFUNCTION_HPP
 #define FIELDFUNCTION_HPP
 #include "functions.hpp"
-#include <iostream>
 #include <cstdlib>
 #include <functional>
 
