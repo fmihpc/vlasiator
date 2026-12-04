@@ -55,6 +55,30 @@
 
 using namespace spatial_cell;
 
+// DLB (Dynamic Load Balancing, BSC) barrier. Declared weak so that the binary
+// links and runs without DLB; the symbol resolves to nullptr unless the DLB
+// library is linked or preloaded (e.g. via LD_PRELOAD=libdlb.so).
+extern "C" int DLB_Barrier(void) __attribute__((weak));
+
+/** Calls DLB_Barrier() if the DLB runtime is present and enabled via the
+ *  environment variable VLASIATOR_DLB_BARRIER (a nonzero integer enables it).
+ *  The variable is read only once (on first call; function-local static
+ *  initialization is thread-safe). Disabled by default. */
+static inline void callDLBBarrierIfAvailable() {
+   static const bool enabled = []() {
+      const char* env = std::getenv("VLASIATOR_DLB_BARRIER");
+      if (env == nullptr) {
+         return false;
+      }
+      char* end = nullptr;
+      const long value = std::strtol(env, &end, 10);
+      return end != env && *end == '\0' && value != 0;
+   }();
+   if (enabled && DLB_Barrier != nullptr) {
+      DLB_Barrier();
+   }
+}
+
 /** Propagates the distribution function in spatial space.
 
     Based on SLICE-3D algorithm: Zerroukat, M., and T. Allen. "A
@@ -105,6 +129,7 @@ void calculateSpatialTranslation(
       time += MPI_Wtime() - t1;
 
       phiprof::Timer btTimer {"barrier-trans-pre-update_remote-z", {"Barriers","MPI"}};
+      callDLBBarrierIfAvailable();
       MPI_Barrier(MPI_COMM_WORLD);
       btTimer.stop();
 
@@ -140,6 +165,7 @@ void calculateSpatialTranslation(
       time += MPI_Wtime() - t1;
 
       phiprof::Timer btTimer {"barrier-trans-pre-update_remote-x", {"Barriers","MPI"}};
+      callDLBBarrierIfAvailable();
       MPI_Barrier(MPI_COMM_WORLD);
       btTimer.stop();
 
@@ -175,6 +201,7 @@ void calculateSpatialTranslation(
       time += MPI_Wtime() - t1;
 
       phiprof::Timer btTimer {"barrier-trans-pre-update_remote-y", {"Barriers","MPI"}};
+      callDLBBarrierIfAvailable();
       MPI_Barrier(MPI_COMM_WORLD);
       btTimer.stop();
 
