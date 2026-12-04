@@ -22,7 +22,6 @@
 #ifndef MEMORY_REPORT_H
 #define MEMORY_REPORT_H
 
-#include "definitions.h"
 #include "spatial_cells/spatial_cell_wrapper.hpp"
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>

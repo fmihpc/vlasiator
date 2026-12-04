@@ -31,11 +31,9 @@
 
 #include "../object_wrapper.h"
 #include "outflow.h"
-#include "../projects/projects_common.h"
-#include "../fieldsolver/fs_common.h"
-#include "../fieldsolver/ldz_magnetic_field.hpp"
-#include "../vlasovsolver/vlasovmover.h"
 #include "../grid.h"
+#include "../parameters.h"
+#include "../readparameters.h"
 
 #ifdef DEBUG_VLASIATOR
    #define DEBUG_OUTFLOW

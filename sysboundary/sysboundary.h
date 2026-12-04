@@ -26,12 +26,9 @@
 #include <map>
 #include <list>
 #include <vector>
-#include <mpi.h>
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
 #include "../definitions.h"
-#include "../parameters.h"
-#include "../readparameters.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 
 #include "sysboundarycondition.h"

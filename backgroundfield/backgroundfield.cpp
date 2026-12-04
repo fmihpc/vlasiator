@@ -23,7 +23,6 @@
 
 #include "../common.h"
 #include "../definitions.h"
-#include "../parameters.h"
 #include "cmath"
 #include "backgroundfield.h"
 #include "phiprof.hpp"

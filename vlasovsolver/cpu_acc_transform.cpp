@@ -22,9 +22,9 @@
  */
 
 #include "../object_wrapper.h"
-#include "../sysboundary/ionosphere.h"
 
 #include "cpu_acc_transform.hpp"
+#include "../parameters.h"
 
 using namespace std;
 using namespace spatial_cell;

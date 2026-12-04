@@ -25,7 +25,6 @@
 #include <stdint.h>
 #include "field.h"
 #include "readfields.h"
-#include "particleparameters.h"
 #include "../definitions.h"
 
 /* Debugging image output */

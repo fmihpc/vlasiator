@@ -27,6 +27,7 @@ Background magnetic field class of Vlasiator.
 #include <math.h>
 #include "linedipole.hpp"
 #include "../common.h"
+#include "functions.hpp"
 
 
 void LineDipole::initialize(const double moment,const double center_x, const double center_y, const double center_z){

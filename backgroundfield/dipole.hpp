@@ -24,7 +24,7 @@ Background magnetic field class of Vlasiator.
 
 #ifndef DIPOLE_HPP
 #define DIPOLE_HPP
-#include "fieldfunction.hpp"
+#include "functions.hpp"
 
 
 

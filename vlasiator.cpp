@@ -29,7 +29,6 @@
 #include <ctime>
 #include <cstdlib>
 #include <iostream>
-#include <chrono>
 
 #ifdef _OPENMP
    #include <omp.h>
@@ -67,7 +66,6 @@
 #include "velocity_mesh_parameters.h"
 #include "fieldsolver/gridGlue.hpp"
 #include "fieldsolver/derivatives.hpp"
-#include "vdf_compression/compression.h"
 
 #include <signal.h>
 

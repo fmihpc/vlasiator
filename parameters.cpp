@@ -23,16 +23,12 @@
 #include "parameters.h"
 #include "common.h"
 #include "mpi.h"
-#include "object_wrapper.h"
-#include "particle_species.h"
 #include "readparameters.h"
 #include <algorithm>
-#include <filesystem>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <set>
-#include <stdexcept>
 #include <unistd.h>
 
 #include "fieldtracing/fieldtracing.h"

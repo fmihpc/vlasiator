@@ -23,7 +23,10 @@
 #include <cstdio>
 #include "readparameters.h"
 #include "common.h"
+#include "version.h"
 #include <filesystem>
+#include <mpi.h>
+#include <iostream>
 using namespace std;
 bool Readparameters::helpRequested = false;
 bool Readparameters::versionRequested = false;

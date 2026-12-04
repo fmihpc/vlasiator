@@ -23,7 +23,6 @@
 
 #include <cstdlib>
 #include <iostream>
-#include <iomanip>
 #include <cmath>
 
 #include "../../common.h"
@@ -33,6 +32,7 @@
 #include "../../object_wrapper.h"
 
 #include "Distributions.h"
+#include "../../parameters.h"
 
 using namespace std;
 using namespace spatial_cell;

@@ -25,7 +25,6 @@
 #define MAGNETOSPHERE_H
 
 #include "../../definitions.h"
-#include "../../sysboundary/sysboundary.h"
 #include "../projectTriAxisSearch.h"
 
 namespace projects {

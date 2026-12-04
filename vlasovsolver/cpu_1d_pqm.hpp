@@ -27,7 +27,6 @@
 #include <cmath>
 
 #include "vec.h"
-#include "cpu_slope_limiters.hpp"
 #include "cpu_face_estimates.hpp"
 
 /*make sure quartic polynomial is monotonic*/

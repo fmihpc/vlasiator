@@ -1,10 +1,10 @@
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
-#include "../grid.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "../definitions.h"
 #include "../common.h"
 #include "gridGlue.hpp"
+#include "../parameters.h"
 
 
 // Datastructure for coupling
@@ -15,7 +15,7 @@ std::map<CellID, std::vector<int64_t>> onFsgridMapCellsGlobal;
 /*
 Calculate the number of cells on the maximum refinement level overlapping the list of dccrg cells in cells.
 */
-int getNumberOfCellsOnMaxRefLvl(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+int getNumberOfCellsOnMaxRefLvl(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                                 const std::vector<CellID>& cells) {
 
    int nCells = 0;
@@ -162,7 +162,7 @@ void filterMoments(fsgrid::FsData<std::array<Real, fsgrids::moments::N_MOMENTS>>
    }
 }
 
-void feedMomentsIntoFsGrid(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+void feedMomentsIntoFsGrid(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                            const std::vector<CellID>& cells,
                            fsgrid::FsData<std::array<Real, fsgrids::moments::N_MOMENTS>>& moments,
                            fsgrids::technicalspan technical, FieldSolverGrid &fsgrid, bool dt2 /*=false*/) {
@@ -259,7 +259,7 @@ void getFieldsFromFsGrid(fsgrids::constvolspan volumefields,
                          fsgrids::constegradpespan egradpe,
                          fsgrids::constdmomentsspan dmoments,
                          fsgrids::consttechnicalspan technical, FieldSolverGrid& fsgrid,
-                         dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                         dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                          const std::vector<CellID>& cells) {
    // TODO: solver only needs bgb + PERB, we could combine them
    const auto& gridSpacing = fsgrid.getGridSpacing();
@@ -487,7 +487,7 @@ void getFieldsFromFsGrid(fsgrids::constvolspan volumefields,
 Map from dccrg cell id to fsgrid global cell ids when they aren't identical (ie. when dccrg has refinement).
 */
 
-std::vector<CellID> mapDccrgIdToFsGridGlobalID(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+std::vector<CellID> mapDccrgIdToFsGridGlobalID(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                                                CellID dccrgID) {
    const auto maxRefLvl = mpiGrid.get_maximum_refinement_level();
    const auto refLvl = mpiGrid.get_refinement_level(dccrgID);
@@ -513,7 +513,7 @@ std::vector<CellID> mapDccrgIdToFsGridGlobalID(dccrg::Dccrg<SpatialCell, dccrg::
    return fsgridIDs;
 }
 
-void feedBoundaryIntoFsGrid(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+void feedBoundaryIntoFsGrid(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                             const std::vector<CellID>& cells,
                             fsgrids::technicalspan technical, FieldSolverGrid &fsgrid) {
    int ii;

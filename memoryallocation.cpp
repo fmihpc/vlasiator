@@ -21,18 +21,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <cstdlib>
-#include <string.h>
-#include <iostream>
 #include <math.h>
-#include <unordered_map> // for hasher
-#include <limits>
 #include "logger.h"
 #include "memoryallocation.h"
-#include "common.h"
-#include "parameters.h"
-#ifdef PAPI_MEM
-#include "papi.h" 
-#endif 
 
 extern Logger logFile, diagnostic;
 using namespace std;

@@ -31,14 +31,13 @@
 #include "copysphere.h"
 #include "../projects/project.h"
 #include "../projects/Magnetosphere/Magnetosphere.h"
-#include "../projects/projects_common.h"
 #include "../vlasovsolver/vlasovmover.h"
 #include "../fieldsolver/fs_common.h"
-#include "../fieldsolver/fs_limiters.h"
-#include "../fieldsolver/ldz_magnetic_field.hpp"
 #include "../fieldtracing/fieldtracing.h"
 #include "../common.h"
 #include "../object_wrapper.h"
+#include "../parameters.h"
+#include "../readparameters.h"
 
 #ifdef DEBUG_VLASIATOR
 #define DEBUG_COPYSPHERE

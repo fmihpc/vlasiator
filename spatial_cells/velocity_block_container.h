@@ -27,6 +27,7 @@
 #include <vector>
 #include <stdio.h>
 #include <unistd.h>
+#include <cstdint>
 
 #include "../common.h"
 #include "../memoryallocation.h"

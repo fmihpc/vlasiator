@@ -22,9 +22,9 @@
  */
 
 #include <random>
+#include <math.h>
 #include "particles.h"
 #include "particleparameters.h"
-#include "physconst.h"
 
 /* virtual base of particle distributions */
 class Distribution

@@ -24,9 +24,7 @@
 #ifndef DONOTCOMPUTE_H
 #define DONOTCOMPUTE_H
 
-#include <vector>
 #include "../definitions.h"
-#include "../readparameters.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "sysboundarycondition.h"
 

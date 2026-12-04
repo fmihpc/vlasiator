@@ -22,10 +22,9 @@
 #ifndef OBJECT_FACTORY_H
 #define OBJECT_FACTORY_H
 
-#include <iostream>
 #include <map>
+#include <string>
 
-#include "definitions.h"
 
 /** A generic storage class for storing items, such as variable values or 
  * function pointers. The storage class can store any type of item that does 

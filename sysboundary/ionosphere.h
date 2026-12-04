@@ -26,15 +26,11 @@
 
 #include <cstdint>
 #include <vector>
-#include <functional>
 #include "../definitions.h"
-#include "../readparameters.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "sysboundarycondition.h"
 #include "../backgroundfield/fieldfunction.hpp"
-#include "../fieldsolver/fs_common.h"
 
-#include <Eigen/Sparse>
 #include <Eigen/Geometry>
 
 using namespace projects;

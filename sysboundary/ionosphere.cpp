@@ -30,17 +30,14 @@
 #include <cstdlib>
 #include <iostream>
 #include <filesystem>
-#include <iomanip>
 #include <fstream>
 #include <sstream>
 
 #include "ionosphere.h"
 #include "../projects/project.h"
 #include "../projects/Magnetosphere/Magnetosphere.h"
-#include "../projects/projects_common.h"
 #include "../vlasovsolver/vlasovmover.h"
 #include "../fieldsolver/fs_common.h"
-#include "../fieldsolver/ldz_magnetic_field.hpp"
 #include "../fieldtracing/fieldtracing.h"
 #include "../common.h"
 #include "../object_wrapper.h"
@@ -49,6 +46,8 @@
 #include <unsupported/Eigen/SparseExtra>
 #include "../fieldtracing/fieldtracing.h"
 #include "ionosphere_tables.h"
+#include "../parameters.h"
+#include "../readparameters.h"
 
 #define Vec3d Eigen::Vector3d
 #define cross_product(av, bv) (av).cross(bv)

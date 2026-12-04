@@ -38,7 +38,6 @@
 #include "../../sysboundary/copysphere.h"
 
 #include "Magnetosphere.h"
-#include "../../fieldsolver/derivatives.hpp"
 
 using namespace std;
 using namespace spatial_cell;

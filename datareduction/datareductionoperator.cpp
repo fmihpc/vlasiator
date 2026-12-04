@@ -29,6 +29,8 @@
 #include <array>
 #include "datareductionoperator.h"
 #include "../object_wrapper.h"
+#include "../fieldsolver/fs_common.h"
+#include "../parameters.h"
 
 
 using namespace std;

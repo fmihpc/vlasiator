@@ -23,12 +23,10 @@
 Background magnetic field class of Vlasiator.
 */
 
-#include <string.h>
 #include <stdlib.h>
 #include <math.h>
 #include <iostream>
 
-#include "../common.h"
 #include "integratefunction.hpp"
 #include "functions.hpp"
 #include "quadr.hpp"

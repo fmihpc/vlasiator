@@ -26,7 +26,6 @@
  */
 
 #include <cstdlib>
-#include <iostream>
 
 #include "../grid.h"
 #include "../object_wrapper.h"
@@ -40,6 +39,7 @@
 #include "sysboundary.h"
 #include "../fieldsolver/gridGlue.hpp"
 #include "../readparameters.h"
+#include "../parameters.h"
 
 using namespace std;
 using namespace spatial_cell;

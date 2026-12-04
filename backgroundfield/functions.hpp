@@ -22,7 +22,6 @@
 #ifndef FUNCTIONS_HPP
 #define FUNCTIONS_HPP
 #include <functional>
-#include "../definitions.h"
 
 enum coordinate { X, Y, Z };
 

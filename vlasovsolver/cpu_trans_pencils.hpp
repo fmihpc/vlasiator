@@ -27,8 +27,6 @@
 #include <unordered_set>
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
-#include <string>
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 
 struct setOfPencils {

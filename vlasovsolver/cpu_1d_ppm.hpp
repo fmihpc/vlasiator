@@ -24,7 +24,6 @@
 #define CPU_1D_PPM_H
 
 #include "vec.h"
-#include "cpu_slope_limiters.hpp"
 #include "cpu_face_estimates.hpp"
 
 using namespace std;

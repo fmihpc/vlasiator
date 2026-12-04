@@ -21,7 +21,6 @@
 #include <mpi.h>
 #include <iostream>
 #include <string.h>
-#include <stdio.h>
 #include "common.h"
 
 /*! \brief A function to stop the simulation if the boolean condition is true.

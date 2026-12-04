@@ -21,8 +21,10 @@
  */
 #include <random>
 #include <iostream>
+#include <map>
 #include "scenario.h"
 #include "field.h"
+#include "physconst.h"
 
 #define cross_product(av,bv) (av).cross(bv)
 #define dot_product(av,bv) (av).dot(bv)

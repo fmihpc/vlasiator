@@ -23,10 +23,6 @@
 #include "../object_wrapper.h"
 #include <math.h>
 //#include <cmath> // NaN Inf checks
-#include <iostream>
-#include <fstream>
-#include <iomanip>
-#include <iterator>
 #include <Eigen/Geometry>
 #include "vec.h"
 #include "common_pitch_angle_diffusion.hpp"

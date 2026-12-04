@@ -23,12 +23,9 @@
 #ifndef CPU_1D_PPM_NU_H
 #define CPU_1D_PPM_NU_H
 
-#include <iostream>
 #include "vec.h"
-#include "algorithm"
 #include "cmath"
 
-#include "cpu_slope_limiters.hpp"
 #include "cpu_face_estimates.hpp"
 #include "../definitions.h"
 

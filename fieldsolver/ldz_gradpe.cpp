@@ -21,9 +21,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "fs_common.h"
 #include "ldz_gradpe.hpp"
+#include "../sysboundary/sysboundary.h"
+#include "../parameters.h"
 #include <limits>
+#include <phiprof.hpp>
 
 #ifdef DEBUG_VLASIATOR
    #define DEBUG_FSOLVER

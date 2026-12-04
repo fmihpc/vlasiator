@@ -20,7 +20,9 @@
 #ifndef LDZ_ELECTRIC_FIELD_HPP
 #define LDZ_ELECTRIC_FIELD_HPP
 
-#include "fs_common.h"
+#include "../common.h"
+#include "../definitions.h"
+#include "../sysboundary/sysboundary.h"
 
 void calculateUpwindedElectricFieldSimple(fsgrids::perbspan perb,
                                           fsgrids::perbspan perbdt2,

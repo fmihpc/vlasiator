@@ -33,11 +33,6 @@ namespace projects {
 
 #include <vector>
 
-#include "definitions.h"
-#ifndef USE_GPU
-#include "object_factory.h"
-#endif
-
 #include "particle_species.h"
 #include "projects/project.h"
 #include "sysboundary/sysboundary.h"

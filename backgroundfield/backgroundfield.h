@@ -28,7 +28,7 @@
 #include "integratefunction.hpp"
 #include "../definitions.h"
 #include "../common.h"
-#include "fsgrid.hpp"
+#include <fsgrid.hpp>
 #include "phiprof.hpp"
 #include <span>
 

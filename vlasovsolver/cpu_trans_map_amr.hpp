@@ -24,7 +24,6 @@
 
 #include <vector>
 #include "vec.h"
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>

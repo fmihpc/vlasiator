@@ -24,6 +24,7 @@
 */
 #ifndef SPATIAL_CELL_WRAPPER_H
 #define SPATIAL_CELL_WRAPPER_H
+#include "../parameters.h"
 
 #ifdef USE_GPU
 #include "spatial_cell_gpu.hpp"
