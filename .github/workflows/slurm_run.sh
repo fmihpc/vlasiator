@@ -44,10 +44,10 @@ constraint["turso-v100_GNU_MPICH"]="--gres=gpu:V100:1"
 constraint["pioneer"]="-p pioneer -t 01:00:00" #not sure if pty needed for pioneer
 constraint["hile_gpu"]="-C g"
 constraint["hile_cpu"]="-C c"
-constraint["lumi_2503"]="--partition=standard --account=project_462001599 -t 01:00:00"
+constraint["lumi_2503"]="--partition=standard --account=project_462001935 -t 01:00:00"
 # GPU node for a guaranteed ROCm install; the build itself needs no GPU.
 # TMPDIR off the /tmp ramdisk: small-g nodes are shared, and when one of our jobs ends /tmp is cleaned under the others.
-constraint["lumi_2503_gpu"]="--partition=small-g --account=project_462001599 --gpus-per-node=1 -t 01:00:00 --export=ALL,TMPDIR=$GITHUB_WORKSPACE"
+constraint["lumi_2503_gpu"]="--partition=small-g --account=project_462001935 --gpus-per-node=1 -t 01:00:00 --export=ALL,TMPDIR=$GITHUB_WORKSPACE"
 
 if [[ -z ${constraint[$VLASIATOR_ARCH]} ]]; then
   echo "No matching constraint for VLASIATOR_ARCH $VLASIATOR_ARCH!"
@@ -61,8 +61,8 @@ constraint_small["turso-v100_GNU_MPICH"]="--constraint=V100 --gres=gpu:V100:1"  
 constraint_small["pioneer"]="-p pioneer -t 01:00:00"
 constraint_small["hile_gpu"]="-C g"
 constraint_small["hile_cpu"]="-C c"
-constraint_small["lumi_2503"]="--partition=standard --account=project_462001599 -t 00:15:00"
-constraint_small["lumi_2503_gpu"]="--partition=small-g --account=project_462001599 --gpus-per-node=1 -t 00:15:00"
+constraint_small["lumi_2503"]="--partition=standard --account=project_462001935 -t 00:15:00"
+constraint_small["lumi_2503_gpu"]="--partition=small-g --account=project_462001935 --gpus-per-node=1 -t 00:15:00"
 
 if [[ -z ${constraint_small[$VLASIATOR_ARCH]} ]]; then
   echo "No matching constraint_small for VLASIATOR_ARCH $VLASIATOR_ARCH!"
@@ -242,7 +242,7 @@ if [[ $1 == "FLUXTEST" ]]; then
 
   #Platform specific expections can be added here
   if [[ "$VLASIATOR_ARCH" == "lumi_2503" ]]; then
-    export CI_REFERENCE_LOCATION=/projappl/project_462001599/testpackage/CI_reference/;
+    export CI_REFERENCE_LOCATION=/projappl/project_462001935/testpackage/CI_reference/;
   elif [[ "$VLASIATOR_ARCH" == "turso-v100_GNU_MPICH" ]]; then
     export CI_REFERENCE_LOCATION=/turso/group/spacephysics/vlasiator/testpackage/CI_gpu_reference/;
   else
