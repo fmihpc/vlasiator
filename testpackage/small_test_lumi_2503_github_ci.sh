@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH -t 01:30:00        # Run time (hh:mm:ss)
 #SBATCH --job-name=ctestpackage
-#SBATCH -A project_462001599
+#SBATCH -A project_462001935
 #SBATCH -p standard
 #SBATCH --nodes=1
 #SBATCH -c 16                 # CPU cores per task
@@ -15,7 +15,7 @@
 create_verification_files=0
 
 # folder for all reference data
-reference_dir="/projappl/project_462001599/testpackage"
+reference_dir="/projappl/project_462001935/testpackage"
 cd $SLURM_SUBMIT_DIR
 #cd $reference_dir # don't run on /proj
 
