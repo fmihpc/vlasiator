@@ -10,10 +10,20 @@ Plot the results with `gnuplot -p <script>.gnuplot` for png plots, comment the r
 
 # Weak scaling
 
-Test run on 1 node as in the given cfg file, and extended on *n* nodes by expanding the domain by a factor *n* along the *y* and *z* dimensions respectively, and both along *y* and *z* for the cases where the node count is *m^2*. All runs using 16 tasks per node, 16 threads per task (multithreading).
+Test run on 1 node as in the given cfg file, and extended on *n* nodes by expanding the domain by a factor *n* along the *y* and *z* dimensions respectively, and both along *y* and *z* for the cases where the node count is *m^2*. All runs using 24 tasks per node, 16 threads per task.
 
-![](weak/weak_scaling.png)
-![](weak/weak_scaling_efficiency.png)
+Four different load balancing algorithms were tested, RIB, RCB, OCTREE, and BETA, the latter two being set as below in the cfg file.
+```
+[loadBalance]
+algorithm = HSFC
+optionKey = CURVE
+optionValue = Octree # alternative: Beta
+```
+
+![](weak/weak_scaling_combined.png)
+![](weak/weak_scaling_efficiency_combined.png)
+
+Plots for the individual cases are in the subfolders.
 
 # Strong scaling
 Tests run with the given cfg. All runs using 24 tasks per node, 16 threads per task.
