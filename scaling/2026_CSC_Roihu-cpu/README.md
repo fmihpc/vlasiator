@@ -20,6 +20,8 @@ optionKey = CURVE
 optionValue = Octree # alternative: Beta
 ```
 
+In a folder with folders names `nodes_1` and growing node counts, the script `extract.sh` can be run to extract the timings for the plotting scripts, as it becomes tedious to do everything by hand.
+
 ![](weak/weak_scaling_combined.png)
 ![](weak/weak_scaling_efficiency_combined.png)
 
