@@ -8,7 +8,7 @@ set title "Strong scaling (Roihu CPU)"
 set key right bottom
 
 set term png font "Corbel,14"
-set output "strong_scaling_".case.".png"
+set output "strong_scaling.png"
 
 plot "timings.dat" u 1:2 w lp lw 2 t "Total run time (s)", \
      t=0 "timings.dat" u 1:(t==0?y0=$1*$2:y0, t=t+1, y0/$1) w lp lw 2 t "Ideal scaling"
