@@ -44,10 +44,10 @@ constraint["turso-v100_GNU_MPICH"]="--gres=gpu:V100:1"
 constraint["pioneer"]="-p pioneer -t 01:00:00" #not sure if pty needed for pioneer
 constraint["hile_gpu"]="-C g"
 constraint["hile_cpu"]="-C c"
-constraint["lumi_2503"]="--partition=standard --account=project_462001599 -t 01:00:00"
+constraint["lumi_2503"]="--partition=standard --account=project_462001935 -t 01:00:00"
 # GPU node for a guaranteed ROCm install; the build itself needs no GPU.
 # TMPDIR off the /tmp ramdisk: small-g nodes are shared, and when one of our jobs ends /tmp is cleaned under the others.
-constraint["lumi_2503_gpu"]="--partition=small-g --account=project_462001599 --gpus-per-node=1 -t 01:00:00 --export=ALL,TMPDIR=$GITHUB_WORKSPACE"
+constraint["lumi_2503_gpu"]="--partition=small-g --account=project_462001935 --gpus-per-node=1 -t 01:00:00 --export=ALL,TMPDIR=$GITHUB_WORKSPACE"
 
 if [[ -z ${constraint[$VLASIATOR_ARCH]} ]]; then
   echo "No matching constraint for VLASIATOR_ARCH $VLASIATOR_ARCH!"
@@ -61,13 +61,18 @@ constraint_small["turso-v100_GNU_MPICH"]="--constraint=V100 --gres=gpu:V100:1"  
 constraint_small["pioneer"]="-p pioneer -t 01:00:00"
 constraint_small["hile_gpu"]="-C g"
 constraint_small["hile_cpu"]="-C c"
-constraint_small["lumi_2503"]="--partition=standard --account=project_462001599 -t 00:15:00"
-constraint_small["lumi_2503_gpu"]="--partition=small-g --account=project_462001599 --gpus-per-node=1 -t 00:15:00"
+constraint_small["lumi_2503"]="--partition=standard --account=project_462001935 -t 00:15:00"
+constraint_small["lumi_2503_gpu"]="--partition=small-g --account=project_462001935 --gpus-per-node=1 -t 00:15:00"
 
 if [[ -z ${constraint_small[$VLASIATOR_ARCH]} ]]; then
   echo "No matching constraint_small for VLASIATOR_ARCH $VLASIATOR_ARCH!"
   exit 1
 fi
+
+#Slurm QoS, only on Turso
+declare -A qos
+qos["turso-amd_GNU_MPICH"]="--qos=vlasiator"
+qos["turso-v100_GNU_MPICH"]="--qos=vlasiator"
 
 #Memory flags for compiling, note that with --exclusive it is better to use --mem since --mem-per-cpu counts the whole node apparently
 declare -A mem_flags
@@ -122,7 +127,7 @@ rm -f *.xml
 echo "Cleaned up workspace"
 MORO
   )
-  srun ${constraint_small[$VLASIATOR_ARCH]} bash -c "$CLEAN_STRING"
+  srun ${qos[$VLASIATOR_ARCH]} ${constraint_small[$VLASIATOR_ARCH]} bash -c "$CLEAN_STRING"
   exit $?
 fi
 
@@ -130,7 +135,7 @@ fi
 #|         BUILD LIBS           |
 #0++++++++++++++++++++++++++++++0
 if [[ $1 == "BUILD_LIBS" ]]; then
-  srun ${constraint_small[$VLASIATOR_ARCH]} ${lib_flags[$VLASIATOR_ARCH]} -J build_libraries_CI bash -lc "$modules ; ./fetch_and_build_libraries.sh $VLASIATOR_ARCH"
+  srun ${qos[$VLASIATOR_ARCH]} ${constraint_small[$VLASIATOR_ARCH]} ${lib_flags[$VLASIATOR_ARCH]} -J build_libraries_CI bash -lc "$modules ; ./fetch_and_build_libraries.sh $VLASIATOR_ARCH"
   exit $?
 fi
 
@@ -139,7 +144,7 @@ fi
 #0++++++++++++++++++++++++++++++0
 if [[ $1 == "BUILD_TOOLS" ]]; then
   #not constraint small since some platforms used gpu partition here but not build libs previously
-  srun ${constraint[$VLASIATOR_ARCH]} --job-name CI_TOOLS_COMPILE --interactive --nodes=1 -n 1 -c 1 --mem=4G -t 0:10:0 bash -lc "$modules ; make vlsvextract vlsvdiff fluxfunction ; RC=\$?; sleep 10s; exit \$RC"
+  srun ${qos[$VLASIATOR_ARCH]} ${constraint[$VLASIATOR_ARCH]} --job-name CI_TOOLS_COMPILE --interactive --nodes=1 -n 1 -c 1 --mem=4G -t 0:10:0 bash -lc "$modules ; make vlsvextract vlsvdiff fluxfunction ; RC=\$?; sleep 10s; exit \$RC"
   exit $?
 fi
 
@@ -152,7 +157,7 @@ COMPILE_STRING="make -j $(echo ${core_flags[$VLASIATOR_ARCH]} | grep -Po '\-c \d
 #|         COMPILE PROD         |
 #0++++++++++++++++++++++++++++++0
 if [[ $1 == "COMPILE_PROD" ]]; then
-  srun ${constraint[$VLASIATOR_ARCH]} --job-name CI_PROD_COMPILE --interactive ${mem_flags[$VLASIATOR_ARCH]} ${core_flags[$VLASIATOR_ARCH]} -t 0:30:0 bash -lc "$modules ; ${compile_flags_prod[$VLASIATOR_ARCH]} $COMPILE_STRING ; RC=\$?; sleep 10s; exit \$RC"
+  srun ${qos[$VLASIATOR_ARCH]} ${constraint[$VLASIATOR_ARCH]} --job-name CI_PROD_COMPILE --interactive ${mem_flags[$VLASIATOR_ARCH]} ${core_flags[$VLASIATOR_ARCH]} -t 0:30:0 bash -lc "$modules ; ${compile_flags_prod[$VLASIATOR_ARCH]} $COMPILE_STRING ; RC=\$?; sleep 10s; exit \$RC"
   exit $?
 fi
 
@@ -160,7 +165,7 @@ fi
 #|         COMPILE TP           |
 #0++++++++++++++++++++++++++++++0
 if [[ $1 == "COMPILE_TP" ]]; then
-  srun ${constraint[$VLASIATOR_ARCH]} --job-name CI_TP_COMPILE --interactive ${mem_flags[$VLASIATOR_ARCH]} ${core_flags[$VLASIATOR_ARCH]} -t 0:30:0 bash -lc "$modules ; ${compile_flags_tp[$VLASIATOR_ARCH]} $COMPILE_STRING testpackage ; RC=\$?; sleep 10s; exit \$RC"
+  srun ${qos[$VLASIATOR_ARCH]} ${constraint[$VLASIATOR_ARCH]} --job-name CI_TP_COMPILE --interactive ${mem_flags[$VLASIATOR_ARCH]} ${core_flags[$VLASIATOR_ARCH]} -t 0:30:0 bash -lc "$modules ; ${compile_flags_tp[$VLASIATOR_ARCH]} $COMPILE_STRING testpackage ; RC=\$?; sleep 10s; exit \$RC"
   exit $?
 fi
 
@@ -187,7 +192,7 @@ if [[ $1 == "RUN_TP" ]]; then
     else
       tp_time=${tp_time_full[$VLASIATOR_ARCH]}
     fi
-    tp_jobid=$(sbatch --parsable -W ${tp_time:+-t $tp_time} -o testpackage_run_output.txt -J "CI_TP_$$" ./small_test_${VLASIATOR_ARCH}_github_ci.sh) || true
+    tp_jobid=$(sbatch ${qos[$VLASIATOR_ARCH]} --parsable -W ${tp_time:+-t $tp_time} -o testpackage_run_output.txt -J "CI_TP_$$" ./small_test_${VLASIATOR_ARCH}_github_ci.sh) || true
     tp_jobid=${tp_jobid%%;*}
     # A job that Slurm stops (time limit, node failure, memory) never gets to record its own failure.
     tp_state=$(sacct -n -X -P -o State -j "$tp_jobid" 2>/dev/null | head -n 1)
@@ -216,7 +221,7 @@ ls -halB testpackage_check_description.txt
 tar -czf testpackage-output-$VLASIATOR_ARCH.tar.gz testpackage_check_description.txt testpackage_output_variables.txt
 MORO
     )
-    srun --job-name CI_package_results ${constraint_small[$VLASIATOR_ARCH]} -N 1 -n 1 -c 1 --mem=3G bash -c "$PARSE_OUTPUT_CMD"
+    srun ${qos[$VLASIATOR_ARCH]} --job-name CI_package_results ${constraint_small[$VLASIATOR_ARCH]} -N 1 -n 1 -c 1 --mem=3G bash -c "$PARSE_OUTPUT_CMD"
     if [ -f $GITHUB_WORKSPACE/testpackage_failed ]; then
       # Fail this step if any test failed.
       exit 1
@@ -233,11 +238,11 @@ fi
 if [[ $1 == "FLUXTEST" ]]; then
   FLUXTEST_STRING="$modules ; $GITHUB_WORKSPACE/fluxfunction testpackage/run_*/Magnetosphere_small/bulk.0000001.vlsv equatorial.bin ; $GITHUB_WORKSPACE/fluxfunction testpackage/run_*/Magnetosphere_polar_small/bulk.0000001.vlsv polar.bin"
   chmod +x $GITHUB_WORKSPACE/fluxfunction
-  srun ${constraint_small[$VLASIATOR_ARCH]} --job-name CI_FLUXTEST -N 1 -n 1 -c 1 --mem=2G -t 0:10:0 bash -lc "$FLUXTEST_STRING"
+  srun ${qos[$VLASIATOR_ARCH]} ${constraint_small[$VLASIATOR_ARCH]} --job-name CI_FLUXTEST -N 1 -n 1 -c 1 --mem=2G -t 0:10:0 bash -lc "$FLUXTEST_STRING"
 
   #Platform specific expections can be added here
   if [[ "$VLASIATOR_ARCH" == "lumi_2503" ]]; then
-    export CI_REFERENCE_LOCATION=/projappl/project_462001599/testpackage/CI_reference/;
+    export CI_REFERENCE_LOCATION=/projappl/project_462001935/testpackage/CI_reference/;
   elif [[ "$VLASIATOR_ARCH" == "turso-v100_GNU_MPICH" ]]; then
     export CI_REFERENCE_LOCATION=/turso/group/spacephysics/vlasiator/testpackage/CI_gpu_reference/;
   else
