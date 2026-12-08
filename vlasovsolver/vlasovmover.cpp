@@ -1191,30 +1191,18 @@ void setAccelerationTimeGhosts( SpatialCell* spatial_cell, const uint popID){
          - o: ghost state
          */
       int tc_d = i-spatial_cell->get_tc();
-      if(tc_d > 0) {
-         // Ghosts for finer cadences
-         if (true /*spatial_cell->requested_timeclass_ghosts.count(i) > 0*/){ // folding copy-ghosts here, they are copied over at translation if needed
-            
-            if (!P::tc_leapfrog_init) {
-               // Leapfrogging not yet initialized - initialize
-               spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-            }
-            else if (spatial_cell->get_timeclass_turn_v()) {
-               // This cell has been natively propagated. We update the ghost population to the current state, and then acc by half the timeclass dt to sync with the finer timeclass leapfrog state.
-               spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-            }
-            else if (spatial_cell->get_timeclass_turn_v(i)) {
-               // The finer timeclass is to be propagated, and we do not have a native state to update the VDF from. Just propagate.
-            }
-            else{
-               //do nothing
-            }
+      if(tc_d > 0) { // Ghosts for finer cadences
+         if (!P::tc_leapfrog_init) {
+            // Leapfrogging not yet initialized - initialize
+            spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
+         } else if (spatial_cell->get_timeclass_turn_v()) {
+            // This cell has been natively propagated. We update the ghost population to the current state, and then acc by half the timeclass dt to sync with the finer timeclass leapfrog state.
+            spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
+         } else if (spatial_cell->get_timeclass_turn_v(i)) {
+            // The finer timeclass is to be propagated, and we do not have a native state to update the VDF from. Just propagate.
+         } else{
+            //do nothing
          }
-
-         else{
-             // No ghosts requested from at this timeclass, do nothing
-         }
-         
       }
       else if (tc_d < 0){
          // Ghosts for coarser cadences.
@@ -1230,27 +1218,17 @@ void setAccelerationTimeGhosts( SpatialCell* spatial_cell, const uint popID){
          - x: true state 
          - o: ghost state
          */
-         if (true /*spatial_cell->requested_timeclass_ghosts.count(i) > 0*/){
 
-            if (!P::tc_leapfrog_init){
-                              
-               // if it is slower-tc's turn, we are synced at after-trans state
-               // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
-               spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
-            }
-            else if (spatial_cell->get_timeclass_turn_v(i) || (P::tstep == 0 && P::fractionalTimestep == 0)) {
-               
-               // if it is slower-tc's turn, we are synced at after-trans state
-               // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
-               spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-            }
-            else{ //do nothing
-            }
-         }
-
-         else{
-             // No ghosts requested from at this timeclass, do nothing
+         if (!P::tc_leapfrog_init){
+            // if it is slower-tc's turn, we are synced at after-trans state
+            // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
+            spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
+         } else if (spatial_cell->get_timeclass_turn_v(i) ) {
+            // if it is slower-tc's turn, we are synced at after-trans state
+            // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
+            spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
+         } else { 
+            //do nothing
          }
       }
    } // for over ghost requests
@@ -1261,16 +1239,9 @@ void setAccelerationTimeGhosts( SpatialCell* spatial_cell, const uint popID){
 */
 void setAccelerationPayloads(vector<AccelerationPayload>& outvec, SpatialCell* spatial_cell, const uint popID, const Real& dt){
 
-   // if(spatial_cell->get_timeclass_turn_v() || (accelerateSpecificCells && std::find(cellsToAccelerate.begin(), cellsToAccelerate.end(), spatial_cell->get_cellid()) != cellsToAccelerate.end())){
-   //    AccelerationPayload payload = {spatial_cell->get_tc(),spatial_cell,dt,0};
-   //    outvec.push_back(payload);
-   // }
-
    if(spatial_cell->get_timeclass_turn_v()){
       outvec.push_back(AccelerationPayload(spatial_cell->get_tc(),spatial_cell,dt));
    }
-
-   // std::cout << "outvec size: " << outvec.size() << "\n";
 
    bool addPayload = false;
    for(auto i : spatial_cell->get_all_ghosts()) {
@@ -1287,52 +1258,28 @@ void setAccelerationPayloads(vector<AccelerationPayload>& outvec, SpatialCell* s
       int tc_d = i-spatial_cell->get_tc();
       if(tc_d > 0) {
          // Ghosts for finer cadences
-         if (true /*spatial_cell->requested_timeclass_ghosts.count(i) > 0*/){ // folding copy-ghosts here, they are copied over at translation if needed
-            
-            if (!P::tc_leapfrog_init) {
-               // Leapfrogging not yet initialized - initialize
-               // std::cerr << "leapfrog init for " << spatial_cell->parameters[CellParams::CELLID] << " for tc " << i << std::endl;
-               // spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-               
-               outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)));
-            }
-            else if (spatial_cell->get_timeclass_turn_v()) {
-               // This cell has been natively propagated. We update the ghost population to the current state, and then acc by half the timeclass dt to sync with the finer timeclass leapfrog state.
-               // spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
+         if (!P::tc_leapfrog_init) {
+            // Leapfrogging not yet initialized - initialize
+            outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)));
+         }
+         else if (spatial_cell->get_timeclass_turn_v()) {
+            // This cell has been natively propagated. We update the ghost population to the current state, and then acc by half the timeclass dt to sync with the finer timeclass leapfrog state.
+            if(P::tc_propagate_mode_forward){
                outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)*1/2));
             }
-            else if (spatial_cell->get_timeclass_turn_v(i)) {
-               // The finer timeclass is to be propagated, and we do not have a native state to update the VDF from. Just propagate.
-               outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)));
-            }
             else{
-               //do nothing
+               outvec.push_back(AccelerationPayload(i, spatial_cell, 3./2.*P::timeclassDt[i]));
             }
          }
-         // else if(spatial_cell->requested_timeclass_copy_ghosts.count(i) > 0 || spatial_cell->requested_timeclass_outer_ghosts.count(i) > 0){
-         //    // Copy ghosts needed, and regular ghosts are not available, so initialize and accelerate those as needed.
-         //    if (!P::tc_leapfrog_init) {
-         //       // Leapfrogging not yet initialized - initialize
-         //       spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
-         //       outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)));
-         //    }
-         //    else if (spatial_cell->get_timeclass_turn_v(i)){
-         //       spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
-         //       outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)*3/2));
-         //    }
-         //    else{
-         //       spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-         //    }
-         // }
-         else{
-             // No ghosts requested from at this timeclass, do nothing
+         else if (spatial_cell->get_timeclass_turn_v(i)) {
+            // The finer timeclass is to be propagated, and we do not have a native state to update the VDF from. Just propagate.
+            outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)));
          }
-         
-      }
-      else if (tc_d < 0){
+         else{
+            //do nothing
+         }
+
+      } else if (tc_d < 0){
          // Ghosts for coarser cadences.
          // Example: on tc-1 cell, tc-0 ghosts requested from us
          /*                    |0--1/4-2/4-3/4-4/4-5/4-6/4--|
@@ -1346,48 +1293,25 @@ void setAccelerationPayloads(vector<AccelerationPayload>& outvec, SpatialCell* s
          - x: true state 
          - o: ghost state
          */
-         if (true /*spatial_cell->requested_timeclass_ghosts.count(i) > 0*/){
+         if (!P::tc_leapfrog_init){
+                           
+            // if it is slower-tc's turn, we are synced at after-trans state
+            // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
 
-            if (!P::tc_leapfrog_init){
-                              
-               // if it is slower-tc's turn, we are synced at after-trans state
-               // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
-               // spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
-               outvec.push_back(AccelerationPayload(i, spatial_cell,  dt/pow(2,tc_d)));
-            }
-            else if (spatial_cell->get_timeclass_turn_v(i) || (P::tstep == 0 && P::fractionalTimestep == 0)) {
-               
-               // if it is slower-tc's turn, we are synced at after-trans state
-               // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
-               // spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
+            outvec.push_back(AccelerationPayload(i, spatial_cell,  dt/pow(2,tc_d)));
+         }
+         else if (spatial_cell->get_timeclass_turn_v(i) ) {
+            
+            // if it is slower-tc's turn, we are synced at after-trans state
+            // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
+            if(P::tc_propagate_mode_forward){
                outvec.push_back(AccelerationPayload(i, spatial_cell,  5./4.*dt/pow(2,tc_d)));
             }
-            else{ //do nothing
+            else{
+               outvec.push_back(AccelerationPayload(i, spatial_cell,  3./2.*P::timeclassDt[spatial_cell->get_tc()]));
             }
          }
-         // else if(spatial_cell->requested_timeclass_copy_ghosts.count(i) > 0 || spatial_cell->requested_timeclass_outer_ghosts.count(i) > 0){
-         //    // Copy ghosts needed, and regular ghosts are not available, so initialize and accelerate those as needed.
-         //    if (!P::tc_leapfrog_init){
-                              
-         //       // if it is slower-tc's turn, we are synced at after-trans state
-         //       // -> Copy state, but needs to acc by half-tc-0-dt ("always init")
-         //       spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
-         //       outvec.push_back(AccelerationPayload(i, spatial_cell,  dt/pow(2,tc_d)));
-         //    }
-         //    else if (spatial_cell->get_timeclass_turn_v(i)){
-         //       spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-
-         //       outvec.push_back(AccelerationPayload(i, spatial_cell, dt/pow(2,tc_d)*5/4));
-         //    }
-         //    else{
-         //       spatial_cell->set_ghost_population(spatial_cell->get_population(popID,spatial_cell->get_tc()),popID,i);
-         //    }
-         // }
-         else{
-             // No ghosts requested from at this timeclass, do nothing
+         else{ //do nothing
          }
       }
    } // for over ghost requests
