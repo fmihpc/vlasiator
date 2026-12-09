@@ -1,0 +1,104 @@
+name: Roihu-cpu scaling
+
+# Builds a production Vlasiator and runs the weak (RIB, domain expanded along y and z) and strong
+# scaling cases of scaling/2026_CSC_Roihu-cpu, comparing the timings with the reference data there.
+# Same structure as the HPC jobs of github-ci.yml: everything goes through slurm_run.sh, whose
+# per-arch tables hold the Slurm partitions and accounts. See scaling/2026_CSC_Roihu-cpu/ci/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tolerance:
+        description: Allowed total run time slowdown vs. the reference (%)
+        type: string
+        default: "10"
+      weak_nodes:
+        description: Weak scaling node counts (squares only, domain expanded along y and z)
+        type: string
+        default: "1 4 9"
+      strong_nodes:
+        description: Strong scaling node counts (must exist in strong/timings.dat)
+        type: string
+        default: "10 14 18"
+      time_limit:
+        description: Slurm time limit per scaling run
+        type: string
+        default: "02:00:00"
+
+permissions:
+  contents: read
+
+jobs:
+  scaling:
+    strategy:
+      fail-fast: false
+      matrix:
+        #Each arch needs scaling_dir/scaling_account/scaling_partition entries in slurm_run.sh
+        include:
+          - name: roihu-c
+            runner: roihu_cpu  #Tag of the github runner to run on
+            arch: roihu_cpu    #Architecture flag
+
+    runs-on: ${{ matrix.runner }}
+    if: github.repository_owner == 'fmihpc'
+    # Build, queueing and ~75 min per case (all cases run concurrently). Above GitHub's 6 h default,
+    # which only self-hosted runners allow.
+    timeout-minutes: 720
+    env:
+      VLASIATOR_ARCH: ${{ matrix.arch }}
+      # In all Slurm job names (CI_scaling_<tag>_<case>), so that cancellation only hits this run's jobs.
+      SCALING_RUN_TAG: ${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+    - name: Checkout source
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      with:
+        persist-credentials: false
+    - name: Clean workspace
+      run: |
+        ./.github/workflows/slurm_run.sh "CLEANUP"
+        git reset --hard HEAD
+    - name: Make clean
+      run: make clean
+    - name: Register GCC problem matcher
+      run: echo "::add-matcher::$GITHUB_WORKSPACE/.github/gcc-problem-matcher.json"
+    - name: Run library build script ${{ matrix.arch }}
+      run: ./.github/workflows/slurm_run.sh "BUILD_LIBS"
+    - name: Compile prod
+      run: ./.github/workflows/slurm_run.sh "COMPILE_PROD" false
+    - name: Make sure the output binary is visible in lustre
+      uses: nick-fields/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3.0.2
+      with:
+        timeout_seconds: 15
+        max_attempts: 3
+        retry_on: error
+        command: ls vlasiator
+    - name: Run scaling cases and compare with reference data
+      env:
+        WEAK_NODES: ${{ inputs.weak_nodes }}
+        STRONG_NODES: ${{ inputs.strong_nodes }}
+        SLURM_TIME_CI: ${{ inputs.time_limit }}
+        TOLERANCE: ${{ inputs.tolerance }}
+      run: ./.github/workflows/slurm_run.sh "RUN_SCALING"
+    - name: Scancel dangling jobs upon cancellation
+      if: cancelled()
+      run: |
+        # Only the jobs of this run: the runs and the compare job, whenever they were submitted.
+        ids=$(squeue -h -u $(whoami) -o '%i %j' | awk -v p="CI_scaling_${SCALING_RUN_TAG}_" 'index($2, p) == 1 { print $1 }')
+        [[ -n $ids ]] && scancel $ids || true
+    - name: Upload scaling results
+      if: ${{ always() && !cancelled() }}
+      continue-on-error: true
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: scaling-results-${{ matrix.arch }}
+        path: |
+          scaling_runs/*.dat
+          scaling_runs/jobs.txt
+          scaling_runs/compare-*.out
+          scaling_runs/*/IPshock.cfg
+          scaling_runs/*/job.sh
+          scaling_runs/*/slurm-*.out
+          scaling_runs/*/logfile.txt
+          scaling_runs/*/phiprof_*.txt
+          scaling_runs/*/diagnostic.txt
+        retention-days: 30
