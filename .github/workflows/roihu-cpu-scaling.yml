@@ -28,11 +28,6 @@ on:
 permissions:
   contents: read
 
-# Never run two scaling campaigns at the same time, they would compete for nodes and skew the timings.
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
-
 jobs:
   scaling:
     strategy:
@@ -51,6 +46,8 @@ jobs:
     timeout-minutes: 720
     env:
       VLASIATOR_ARCH: ${{ matrix.arch }}
+      # In all Slurm job names (CI_scaling_<tag>_<case>), so that cancellation only hits this run's jobs.
+      SCALING_RUN_TAG: ${{ github.run_id }}_${{ github.run_attempt }}
     steps:
     - name: Checkout source
       uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -76,7 +73,6 @@ jobs:
         retry_on: error
         command: ls vlasiator
     - name: Run scaling cases and compare with reference data
-      id: run
       env:
         WEAK_NODES: ${{ inputs.weak_nodes }}
         STRONG_NODES: ${{ inputs.strong_nodes }}
@@ -85,13 +81,10 @@ jobs:
       run: ./.github/workflows/slurm_run.sh "RUN_SCALING"
     - name: Scancel dangling jobs upon cancellation
       if: cancelled()
-      env:
-        SUBMITTED_IDS: ${{ steps.run.outputs.SLURM_JOB_IDS }}
       run: |
-        ids="$SUBMITTED_IDS"
-        # Also catch jobs submitted after the ids were published.
-        ids+=" $(squeue -h -u $(whoami) -o '%i %j' | awk '$2 ~ /^CI_scaling_/ { print $1 }')"
-        [[ -n ${ids// } ]] && scancel $ids || true
+        # Only the jobs of this run: the runs and the compare job, whenever they were submitted.
+        ids=$(squeue -h -u $(whoami) -o '%i %j' | awk -v p="CI_scaling_${SCALING_RUN_TAG}_" 'index($2, p) == 1 { print $1 }')
+        [[ -n $ids ]] && scancel $ids || true
     - name: Upload scaling results
       if: ${{ always() && !cancelled() }}
       continue-on-error: true

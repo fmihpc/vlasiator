@@ -2,7 +2,7 @@
 #
 # Run the Roihu-cpu scaling cases of this folder and compare them with the
 # reference timings stored next to it. Called in CI by .github/workflows/slurm_run.sh
-# (RUN_SCALING / COMPARE_SCALING), which sets the Slurm account and partition per arch,
+# (RUN_SCALING), which sets the Slurm account and partition per arch,
 # but can be run by hand from the repository root as well.
 #
 #   scaling_ci.sh run       Set up one run directory per case, submit all cases
@@ -35,7 +35,8 @@
 #   COMPARE_SBATCH_FLAGS sbatch flags of the compare job   [--account=$SLURM_ACCOUNT_CI --partition=small -t 00:15:00]
 #   TOLERANCE            allowed total run time slowdown, % [10]
 #   GITHUB_STEP_SUMMARY  if set, the comparison table is appended to it
-#   GITHUB_OUTPUT        if set, the submitted job ids are written to it
+#   SCALING_RUN_TAG      unique tag in all job names, CI_scaling_<tag>_<case>, so that one
+#                        campaign's jobs can be found/cancelled by name [<date>_<pid>]
 
 set -u
 
@@ -53,6 +54,8 @@ SLURM_PARTITION_LARGE_CI=${SLURM_PARTITION_LARGE_CI:-large}
 SLURM_TIME_CI=${SLURM_TIME_CI:-02:00:00}
 COMPARE_SBATCH_FLAGS=${COMPARE_SBATCH_FLAGS:---account=$SLURM_ACCOUNT_CI --partition=small -t 00:15:00}
 TOLERANCE=${TOLERANCE:-10}
+SCALING_RUN_TAG=${SCALING_RUN_TAG:-$(date +%Y%m%d%H%M%S)_$$}
+JOB_NAME_PREFIX=CI_scaling_${SCALING_RUN_TAG}_
 # The compare job inherits the environment (sbatch --export=ALL default), so it sees the same settings.
 export VLASIATOR_ROOT VLASIATOR_ARCH VLASIATOR_BIN RUN_ROOT WEAK_NODES STRONG_NODES TOLERANCE
 
@@ -140,7 +143,7 @@ do_run() {
    local kind nodes dir name id ids=() cases=()
    while read -r kind nodes; do
       dir=$RUN_ROOT/${kind}_nodes_$nodes
-      name=CI_scaling_${kind}_$nodes
+      name=${JOB_NAME_PREFIX}${kind}_$nodes
       mkdir -p "$dir"
       "setup_$kind" "$nodes" "$dir" || { cancel_jobs "${ids[@]}"; exit 1; }
       write_job_script "$dir" "$nodes" "$name"
@@ -157,18 +160,14 @@ do_run() {
       cases+=("$kind $nodes $id")
    done < <(case_list)
 
-   # Publish the job ids right away so that a cancelled workflow can scancel them.
    printf "%s\n" "${cases[@]}" > "$RUN_ROOT/jobs.txt"
-   if [[ -n ${GITHUB_OUTPUT:-} ]]; then
-      echo "SLURM_JOB_IDS=${ids[*]}" >> "$GITHUB_OUTPUT"
-   fi
 
    # Compare once all runs have ended, whatever their outcome (afterany), and block until then.
    # sbatch -W returns the exit code of the compare job.
    local rc=0
    echo "Submitting the comparison, depending on jobs ${ids[*]}"
    sbatch -W $COMPARE_SBATCH_FLAGS -n 1 -c 1 --mem-per-cpu=1G \
-      --job-name=CI_scaling_compare --output="$RUN_ROOT/compare-%j.out" \
+      --job-name=${JOB_NAME_PREFIX}compare --output="$RUN_ROOT/compare-%j.out" \
       --dependency=afterany:$(IFS=:; echo "${ids[*]}") \
       --wrap "$SCALING_DIR/ci/scaling_ci.sh compare" || rc=$?
    cat "$RUN_ROOT"/compare-*.out 2>/dev/null
