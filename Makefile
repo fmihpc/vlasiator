@@ -168,6 +168,14 @@ CXXEXTRAFLAGS = ${CXXFLAGS} -DTOOL_NOT_PARALLEL
 
 default: vlasiator
 
+dev: CXXFLAGS+=-Rpass-missed=loop-vectorize
+dev: default
+ignoreBenignW: CXXFLAGS+=-Wno-unused-parameter -Wno-overloaded-virtual
+ignoreBenignW: default
+
+checkDep:
+	./fetch_submodules --verify ${VLASIATOR_ARCH}
+
 tools: parallel_tools not_parallel_tools
 
 parallel_tools: vlsvextract vlsvdiff
@@ -258,7 +266,7 @@ data:
 c: clean
 clean: data
 	@echo "[CLEAN]"
-	$(SILENT)rm -rf *.o *.d *~ */*~ */*/*~ ${EXE} particle_post_pusher check_projects_compil_logs/ check_projects_cfg_logs/ particles/*.o
+	$(SILENT)rm -rf *.o *.d *~ */*~ */*/*~ ${EXE} ${EXE}-nesmik particle_post_pusher check_projects_compil_logs/ check_projects_cfg_logs/ particles/*.o
 cleantools:
 	rm -rf vlsv2silo_${FP_PRECISION} vlsvextract_${FP_PRECISION}  vlsvdiff_${FP_PRECISION}
 
@@ -367,6 +375,9 @@ vlasiator: $(OBJS) $(OBJS_FSOLVER)
 	@echo "[LINK] ${EXE}"
 	$(SILENT)$(LNK) ${LDFLAGS} -o ${EXE} $(OBJS) $(LIBS) $(OBJS_FSOLVER)
 
+vlasiator-nesmik: $(OBJS) $(OBJS_FSOLVER)
+	@echo "[LINK] $@"
+	$(SILENT)$(LNK) ${LDFLAGS} -o ${EXE}-nesmik $(OBJS) $(subst -lphiprof, -lnesmikprof, $(LIBS)) $(OBJS_FSOLVER)
 
 #/// TOOLS section/////
 
