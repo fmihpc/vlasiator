@@ -30,6 +30,7 @@
 #include "dro_populations.h"
 #include "../sysboundary/ionosphere.h"
 #include "../fieldtracing/fieldtracing.h"
+#include "../parameters.h"
 
 using namespace std;
 

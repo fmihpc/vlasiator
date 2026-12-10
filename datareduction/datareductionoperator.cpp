@@ -29,6 +29,8 @@
 #include <array>
 #include "datareductionoperator.h"
 #include "../object_wrapper.h"
+#include "../fieldsolver/fs_common.h"
+#include "../parameters.h"
 
 
 using namespace std;
@@ -2302,7 +2304,7 @@ namespace DRO {
       b_par[2] = BZ / norm_par;
 
       // perpendicular unit vector 1 (bulk velocity perpendicular to b)
-      Real BV0 = sqrt(b_par[0] * V0[0] + b_par[1] * V0[1] + b_par[2] * V0[2]);
+      Real BV0 = b_par[0] * V0[0] + b_par[1] * V0[1] + b_par[2] * V0[2];
       b_perp1[0] = V0[0] - BV0 * b_par[0];
       b_perp1[1] = V0[1] - BV0 * b_par[1];
       b_perp1[2] = V0[2] - BV0 * b_par[2];

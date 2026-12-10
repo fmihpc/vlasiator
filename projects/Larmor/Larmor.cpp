@@ -23,17 +23,16 @@
 
 #include <cstdlib>
 #include <iostream>
-#include <iomanip>
 #include <cmath>
 
 #include "../../common.h"
 #include "../../readparameters.h"
 #include "../../object_wrapper.h"
-#include "../../velocity_mesh_parameters.h"
 #include "../../backgroundfield/backgroundfield.h"
 #include "../../backgroundfield/constantfield.hpp"
 
 #include "Larmor.h"
+#include "../../parameters.h"
 
 using namespace std;
 using namespace spatial_cell;

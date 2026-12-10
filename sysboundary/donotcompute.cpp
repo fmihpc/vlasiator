@@ -26,7 +26,6 @@
  */
 
 #include <cstdlib>
-#include <iostream>
 
 #include "donotcompute.h"
 #include "../object_wrapper.h"

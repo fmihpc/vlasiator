@@ -46,16 +46,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
-#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <limits> // YK
 #include <list>
 #include <set>
-#include <sstream>
 #include <stdint.h>
 #include <string>
-#include <typeinfo>
 
 #include "../definitions.h"
 #include "vlsvreaderinterface.h"

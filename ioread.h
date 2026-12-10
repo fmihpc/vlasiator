@@ -21,15 +21,15 @@
  */
 #ifndef IOREAD_H
 #define IOREAD_H
-#include "mpi.h"
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
 #include <string>
+#include <fsgrid.hpp>
 
 #include "vlsv_reader_parallel.h"
 #include "definitions.h"
 #include "spatial_cells/spatial_cell_wrapper.hpp"
-#include "datareduction/datareducer.h"
+#include "sysboundary/ionosphere.h"
 
 
 /*!

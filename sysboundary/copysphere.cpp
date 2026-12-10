@@ -31,14 +31,13 @@
 #include "copysphere.h"
 #include "../projects/project.h"
 #include "../projects/Magnetosphere/Magnetosphere.h"
-#include "../projects/projects_common.h"
 #include "../vlasovsolver/vlasovmover.h"
 #include "../fieldsolver/fs_common.h"
-#include "../fieldsolver/fs_limiters.h"
-#include "../fieldsolver/ldz_magnetic_field.hpp"
 #include "../fieldtracing/fieldtracing.h"
 #include "../common.h"
 #include "../object_wrapper.h"
+#include "../parameters.h"
+#include "../readparameters.h"
 
 #ifdef DEBUG_VLASIATOR
 #define DEBUG_COPYSPHERE
@@ -49,11 +48,14 @@
 
 namespace SBC {
 
-   std::vector<CopysphereSpeciesParameters*> Copysphere::speciesParamsRead;
    std::vector<CopysphereSpeciesParameters> Copysphere::speciesParams;
    Copysphere::Copysphere(): SysBoundaryCondition() {}
 
-   Copysphere::~Copysphere() {}
+   Copysphere::~Copysphere() {
+      for (CopysphereSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    void Copysphere::addParameters() {
       Readparameters::add<Real>("copysphere.centerX", "X coordinate of copysphere center (m)",this->center[0],0.0);

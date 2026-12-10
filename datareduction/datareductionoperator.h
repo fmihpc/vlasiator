@@ -28,10 +28,8 @@
 
 #include <vlsv_writer.h>
 
-#include "fsgrid.hpp"
 #include "../definitions.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
-#include "../parameters.h"
 #include "../grid.h"
 #include "../sysboundary/ionosphere.h"
 using namespace spatial_cell;

@@ -26,6 +26,7 @@
 
 #include "fs_common.h"
 #include "ldz_electric_field.hpp"
+#include "../parameters.h"
 
 #ifdef DEBUG_VLASIATOR
 #define DEBUG_FSOLVER

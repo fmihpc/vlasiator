@@ -27,8 +27,6 @@
 #include <unordered_set>
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
-#include <string>
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 
 struct setOfPencils {
@@ -345,16 +343,16 @@ struct setOfPencils {
 bool do_translate_cell(const spatial_cell::SpatialCell* const SC);
 
 // grid.cpp calls this function to both find seed cells and build pencils for all dimensions
-void prepareSeedIdsAndPencils(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid);
+void prepareSeedIdsAndPencils(const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid);
 // find seed cells and build pencils for one dimension
-void prepareSeedIdsAndPencils(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+void prepareSeedIdsAndPencils(const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
                               const uint dimension);
 
 // pencils used for AMR translation
 extern std::array<setOfPencils,3> DimensionPencils;
 
 // Ghost translation cell lists (no interim comms)
-void prepareGhostTranslationCellLists(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+void prepareGhostTranslationCellLists(const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
                                       const std::vector<CellID>& localPropagatedCells);
 
 // defined in cpu_trans_map_amr.cpp

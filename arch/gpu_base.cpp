@@ -195,15 +195,15 @@ __host__ void gpu_init_device() {
    CREATE_SUBPOINTERS(gpuMemoryManager, gpuInitBlocks, maxNThreads);
 
 
-   int *leastPriority = new int; // likely 0
-   int *greatestPriority = new int; // likely -1
-   CHK_ERR( gpuDeviceGetStreamPriorityRange (leastPriority, greatestPriority) );
-   if (*leastPriority==*greatestPriority) {
-      printf("Warning when initializing GPU streams: minimum and maximum stream priority are identical! %d == %d \n",*leastPriority, *greatestPriority);
+   int leastPriority = 0; // likely 0
+   int greatestPriority = 0; // likely -1
+   CHK_ERR( gpuDeviceGetStreamPriorityRange (&leastPriority, &greatestPriority) );
+   if (leastPriority==greatestPriority) {
+      printf("Warning when initializing GPU streams: minimum and maximum stream priority are identical! %d == %d \n",leastPriority, greatestPriority);
    }
    for (uint i=0; i<maxNThreads; ++i) {
-      CHK_ERR( gpuStreamCreateWithPriority(&(gpuStreamList[i]), gpuStreamDefault, *leastPriority) );
-      CHK_ERR( gpuStreamCreateWithPriority(&(gpuPriorityStreamList[i]), gpuStreamDefault, *greatestPriority) );
+      CHK_ERR( gpuStreamCreateWithPriority(&(gpuStreamList[i]), gpuStreamDefault, leastPriority) );
+      CHK_ERR( gpuStreamCreateWithPriority(&(gpuPriorityStreamList[i]), gpuStreamDefault, greatestPriority) );
 
       SUBPOINTER_HOST_ALLOCATE(gpuMemoryManager, host_returnReal, i, 8*sizeof(Real));
       SUBPOINTER_HOST_ALLOCATE(gpuMemoryManager, host_returnRealf, i, 8*sizeof(Realf));
@@ -584,7 +584,11 @@ __host__ void gpu_acc_allocate(
 /* Deallocation at end of simulation */
 __host__ void gpu_acc_deallocate() {
    if (host_columnOffsetData != NULL) {
-      // delete[] host_columnOffsetData;
+      // Placement-new into pinned memory, so delete[] cannot release it
+      for (uint i=0; i<allocationCount; ++i) {
+         host_columnOffsetData[i].~ColumnOffsets();
+      }
+      CHK_ERR( gpuFreeHost(host_columnOffsetData) );
    }
    host_columnOffsetData = NULL;
 }

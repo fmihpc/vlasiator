@@ -24,24 +24,18 @@
 #define READPARAMETERS_H
 #include <algorithm>
 #include <cctype>
-#include <fstream>
 #include <functional>
 #include <iomanip>
-#include <iostream>
 #include <limits>
 #include <map>
-#include <mpi.h>
 #include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
 #include <stdint.h>
 #include <string>
-#include <string_view>
 #include <type_traits>
 #include <vector>
-#include "common.h"
-#include "version.h"
 #include "qdparser.h"
 
 class Readparameters {

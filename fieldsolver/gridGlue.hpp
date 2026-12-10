@@ -1,6 +1,9 @@
 #pragma once
 #include "../definitions.h"
 #include <fsgrid.hpp>
+#include <dccrg.hpp>
+#include <dccrg_cartesian_geometry.hpp>
+#include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include <vector>
 #include <array>
 #include <map>
@@ -49,7 +52,7 @@ enum FieldsToCommunicate {
 };
 
 
-std::vector<CellID> mapDccrgIdToFsGridGlobalID(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+std::vector<CellID> mapDccrgIdToFsGridGlobalID(dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
 					       CellID dccrgID);
 
 /*! Take input moments from DCCRG grid and put them into the Fieldsolver grid
@@ -62,7 +65,7 @@ std::vector<CellID> mapDccrgIdToFsGridGlobalID(dccrg::Dccrg<SpatialCell,dccrg::C
  *
  * This function assumes that proper grid coupling has been set up.
  */
-void feedMomentsIntoFsGrid(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+void feedMomentsIntoFsGrid(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                            const std::vector<CellID>& cells,
                            fsgrid::FsData<std::array<Real, fsgrids::moments::N_MOMENTS>>& moments,
                            fsgrids::technicalspan technical, FieldSolverGrid &fsgrid, bool dt2 = false);
@@ -84,7 +87,7 @@ void getFieldsFromFsGrid(fsgrids::constvolspan volumefields,
                          fsgrids::constegradpespan egradpe,
                          fsgrids::constdmomentsspan dmoments,
                          fsgrids::consttechnicalspan technical, FieldSolverGrid& fsgrid,
-                         dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                         dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                          const std::vector<CellID>& cells);
 
 /*! Copy background B fields and store them into DCCRG
@@ -98,13 +101,13 @@ void getFieldsFromFsGrid(fsgrids::constvolspan volumefields,
  */
 void getBgFieldsAndDerivativesFromFsGrid(fsgrid::FsData<std::array<Real, fsgrids::bgbfield::N_BGB>>& bgb,
                                          fsgrids::technicalspan technical, FieldSolverGrid &fsgrid,
-                                         dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
+                                         dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid,
                                          const std::vector<CellID>& cells);
 
-int getNumberOfCellsOnMaxRefLvl(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+int getNumberOfCellsOnMaxRefLvl(dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
                                 const std::vector<CellID>& cells);
 
-void feedBoundaryIntoFsGrid(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
+void feedBoundaryIntoFsGrid(dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
 			const std::vector<CellID>& cells,
 			fsgrids::technicalspan technical, FieldSolverGrid &fsgrid);
 
@@ -119,7 +122,7 @@ void feedBoundaryIntoFsGrid(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>&
 // this function is declared here as it is a template function
 
 template <int STENCIL>
-void computeCoupling(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid, const std::vector<CellID>& cells,
+void computeCoupling(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid, const std::vector<CellID>& cells,
                      fsgrid::FsGrid<STENCIL>& fsgrid, fsgrids::technicalspan technical) {
 
    phiprof::Timer couplingTimerActual {"CouplingTimerActual"};

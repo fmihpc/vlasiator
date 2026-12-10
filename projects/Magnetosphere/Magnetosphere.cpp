@@ -38,7 +38,6 @@
 #include "../../sysboundary/copysphere.h"
 
 #include "Magnetosphere.h"
-#include "../../fieldsolver/derivatives.hpp"
 
 using namespace std;
 using namespace spatial_cell;
@@ -173,7 +172,7 @@ namespace projects {
          MagnetosphereSpeciesParameters* sP=this->speciesParamsRead[i];
          /** Read inner boundary parameters from either ionospheric or copysphere sysboundary condition */
          if (sysBoundaryContainer.existSysBoundary("Copysphere")) {
-              std::vector<SBC::CopysphereSpeciesParameters*> speciesParams = SBC::Copysphere::speciesParamsRead;
+              std::vector<SBC::CopysphereSpeciesParameters*> speciesParams = static_cast<SBC::Copysphere*>(sysBoundaryContainer.getSysBoundary(sysboundarytype::COPYSPHERE))->speciesParamsRead;
 
               const string& pop_get = getObjectWrapper().particleSpecies[i].name;
               if (pop_get==pop) {
@@ -186,7 +185,7 @@ namespace projects {
               }
 
          } else if (sysBoundaryContainer.existSysBoundary("Ionosphere")) {
-              std::vector<SBC::IonosphereSpeciesParameters*> speciesParams = SBC::Ionosphere::speciesParamsRead;
+              std::vector<SBC::IonosphereSpeciesParameters*> speciesParams = static_cast<SBC::Ionosphere*>(sysBoundaryContainer.getSysBoundary(sysboundarytype::IONOSPHERE))->speciesParamsRead;
 
               const string& pop_get = getObjectWrapper().particleSpecies[i].name;
               if (pop_get==pop) {

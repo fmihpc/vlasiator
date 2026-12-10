@@ -25,7 +25,7 @@ Background magnetic field class of Vlasiator.
 #include <stdlib.h>
 #include <math.h>
 #include "constantfield.hpp"
-#include "../common.h"
+#include "functions.hpp"
 
 
 void ConstantField::initialize(const double Bx,const double By, const double Bz){

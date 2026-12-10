@@ -29,7 +29,6 @@
 #include <ctime>
 #include <cstdlib>
 #include <iostream>
-#include <chrono>
 
 #ifdef _OPENMP
    #include <omp.h>
@@ -67,7 +66,6 @@
 #include "velocity_mesh_parameters.h"
 #include "fieldsolver/gridGlue.hpp"
 #include "fieldsolver/derivatives.hpp"
-#include "vdf_compression/compression.h"
 
 #include <signal.h>
 
@@ -306,6 +304,11 @@ int simulate(int argn,char* args[]) {
    readparameters.parse(extras, filenames, false); // Final parse
    readparameters.helpMessage(); // Call after last parse, exits after printing help if help requested
    Readparameters::parseComposing(); //has to be done afterwards, will do callbacks on the final addComposing values that are parsed here
+   // Every parse writes into these through the references given to Readparameters::add
+   for (species::Species* species : getObjectWrapper().particleSpeciesRead) {
+      delete species;
+   }
+   getObjectWrapper().particleSpeciesRead.clear();
    P::getParameters();
 
    Project* project = getObjectWrapper().project;
@@ -575,9 +578,6 @@ int simulate(int argn,char* args[]) {
    initializeDataReducers(&outputReducer, &diagnosticReducer);
    initDROsTimer.stop();
 
-   // Free up memory:
-   readparameters.~Readparameters();
-
    if(P::writeFullBGB) {
       logFile << "Writing out full BGB components and derivatives and exiting." << endl << writeVerbose;
 
@@ -619,9 +619,10 @@ int simulate(int argn,char* args[]) {
       logFile.close();
       if (P::diagnosticInterval != 0) diagnostic.close();
 
+      SBC::ionosphereGrid.freeIonosphereCommunicator();
       fsgrid.finalize();
 
-      MPI_Finalize();
+      // main() finalizes MPI after mpiGrid and the other locals are destroyed
       return 0;
    }
 
@@ -1463,6 +1464,8 @@ int simulate(int argn,char* args[]) {
    if (P::diagnosticInterval != 0) {
       diagnostic.close();
    }
+
+   SBC::ionosphereGrid.freeIonosphereCommunicator();
 
    return 0;
 }

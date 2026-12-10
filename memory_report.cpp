@@ -24,12 +24,10 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
-#include <sstream>
 
 #ifdef _OPENMP
   #include <omp.h>
 #endif
-#include "grid.h"
 #include "logger.h"
 #include "object_wrapper.h"
 

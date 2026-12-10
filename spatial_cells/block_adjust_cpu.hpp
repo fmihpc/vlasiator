@@ -26,7 +26,6 @@ Spatial cell class for Vlasiator that supports a variable number of velocity blo
 #define VLASIATOR_BLOCK_ADJUST_CPU_HPP
 
 #include "spatial_cell_cpu.hpp"
-#include "block_adjust_cpu.hpp"
 
 #include "../definitions.h"
 #include <dccrg.hpp>
