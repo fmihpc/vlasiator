@@ -972,6 +972,349 @@ bool outputDt(const Real dt, const bool verboseOutput, const bool lastCall) {
    return 0;
 }
 
+/*! Block characters of a sparkline, from the shortest to the tallest. Unicode blocks are
+ * three bytes wide, which is why they are indexed by byte offset rather than by character.
+ */
+static const char* const histBlocksUnicode = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588";
+static const char* const histBlocksAscii = ".,-~:+=#";
+
+/*! Number of columns reserved for a printed histogram range endpoint.
+ *
+ * Both endpoints are printed in scientific notation with three decimals and padded to this
+ * width, which is what keeps the sparklines and the counters of consecutive lines aligned
+ * even though the differences they describe can differ by many orders of magnitude.
+ */
+static const size_t histFieldWidth = 12;
+
+/*! Where the zero difference sits with respect to the buckets that are plotted.
+ */
+enum HistZeroMark {HIST_ZERO_NONE = 0, /**< Nothing was plotted, so there is nothing to mark. */
+                   HIST_ZERO_IN_BUCKET, /**< One of the plotted buckets contains the zero difference. */
+                   HIST_ZERO_BELOW, /**< The zero difference is below the plotted range. */
+                   HIST_ZERO_ABOVE /**< The zero difference is above the plotted range. */};
+
+/*! Format one histogram range endpoint in a fixed-width field.
+ * \param value Value to print.
+ * \param fieldWidth Number of columns the result occupies.
+ * \param justifyRight If true the value is padded on the left, otherwise on the right.
+ * \return Exactly fieldWidth characters, unless the number needs more.
+ */
+static string histFormat(const double value, const size_t fieldWidth, const bool justifyRight) {
+   std::ostringstream stream;
+   if (std::isnan(value) != false) {
+      stream << "nan";
+   } else if (std::isfinite(value) == false) {
+      stream << ((value < 0.0) ? "-inf" : "inf");
+   } else {
+      stream << setprecision(3) << std::scientific << value;
+   }
+   const string text = stream.str();
+   if (text.size() >= fieldWidth) {
+      return text;
+   }
+   const string padding(fieldWidth - text.size(), ' ');
+   return (justifyRight == true) ? padding + text : text + padding;
+}
+
+/*! Draw one sparkline tap per histogram bucket, marking where the zero difference is.
+ * \param counts Number of cells in each bucket.
+ * \param blocks Block characters from the shortest to the tallest, eight of them.
+ * \param zeroBucket Bucket that contains the zero difference, used for HIST_ZERO_IN_BUCKET only.
+ * \param zeroMark Position of the zero difference relative to the plotted buckets.
+ * \return One tap per bucket, the fullest bucket getting the tallest block and an empty
+ */
+static string histSparkline(const vector<uint64_t>& counts, const char* const blocks, const size_t zeroBucket, const HistZeroMark zeroMark) {
+   const size_t levels = 8;
+   const size_t bytesPerLevel = std::max(static_cast<size_t>(1), strlen(blocks) / levels);
+   uint64_t tallest = 0;
+   for (size_t i = 0; i < counts.size(); ++i) {
+      tallest = std::max(tallest, counts[i]);
+   }
+
+   vector<string> taps;
+   taps.reserve(counts.size());
+   for (size_t i = 0; i < counts.size(); ++i) {
+      if ((counts[i] == 0) || (tallest == 0)) {
+         taps.push_back(" ");
+         continue;
+      }
+      size_t level = static_cast<size_t>((counts[i] * (levels - 1)) / tallest);
+      if (level >= levels) {
+         level = levels - 1;
+      }
+      taps.push_back(string(blocks).substr(level * bytesPerLevel, bytesPerLevel));
+   }
+
+   // Mark the zero bin
+   const size_t tapCount = taps.size();
+   if ((zeroMark == HIST_ZERO_IN_BUCKET) && (zeroBucket < tapCount)) {
+      string marked = ">" + taps[zeroBucket] + "<";
+      for (size_t i = 0; i < zeroBucket; ++i) {
+         marked = taps[i] + marked;
+      }
+      for (size_t i = zeroBucket + 1; i < tapCount; ++i) {
+         marked += taps[i];
+      }
+      return marked;
+   }
+
+   string sparkline;
+   if (zeroMark == HIST_ZERO_BELOW) {
+      sparkline = "<<";
+   } else if (zeroMark != HIST_ZERO_ABOVE) {
+      sparkline = "  ";
+   }
+   for (size_t i = 0; i < tapCount; ++i) {
+      sparkline += taps[i];
+   }
+   if (zeroMark == HIST_ZERO_ABOVE) {
+      sparkline += ">>";
+   }
+   return sparkline;
+}
+
+/*! Pointwise relative difference of a value pair, file 1 being the reference.
+ * \param a Value in the reference dataset.
+ * \param b Value in the compared dataset.
+ * \param denominator "max" for the larger of both magnitudes, "ref" for |a|, "avg" for their mean.
+ * \param difference Return argument, the signed relative difference.
+ * \return False if the difference is undefined, that is if the denominator vanishes while the
+ * values differ, or if the ratio overflows.
+ */
+static bool histDifference(const double a, const double b, const string& denominator, double* difference) {
+   double divisor = 0.0;
+   if (denominator == "ref") {
+      divisor = std::fabs(a);
+   } else if (denominator == "avg") {
+      divisor = 0.5 * (std::fabs(a) + std::fabs(b));
+   } else {
+      divisor = std::max(std::fabs(a), std::fabs(b));
+   }
+
+   if (divisor == 0.0) {
+      *difference = 0.0;
+      return (a == b);
+   }
+
+   const double value = (b - a) / divisor;
+   if (std::isfinite(value) == false) {
+      return false;
+   }
+   *difference = value;
+   return true;
+}
+
+/*! Print a one-line sparkline histogram of the pointwise relative differences of two datasets.
+ *
+ * The datasets are joined on their cell ids, the same way the p-distances are computed, so the
+ * ordering of the mesh (SpatialGrid CellIDs, global fsgrid indices, flat ionosphere indices) is
+ * whatever convertMesh produced. Unlike the p-distances, every cell enters this histogram on its
+ * own: cells that agree exactly pile up in the bucket of zero rather than contributing a single
+ * number. Cells whose value is a NaN or an infinity in either file are counted as nonfinite and
+ * left out, as are the cells whose ratio is undefined or overflows (see histDifference), which
+ * are counted as undef.
+ *
+ * \param orderedData1 Map of the reference file's values, keyed by cell id.
+ * \param orderedData2 Map of the compared file's values, keyed by cell id.
+ * \param varToExtract Name of the variable, printed as-is.
+ * \param compToExtract Component of the variable that was compared.
+ * \param verboseOutput In the compact directory mode the line is prefixed with a hash, so that
+ * the tab-separated table stays machine readable.
+ * \sa pDistance histFormat histSparkline
+ */
+static bool outputHistogram(const map<uint, Real>& orderedData1, const map<uint, Real>& orderedData2, const char* varToExtract, const uint compToExtract, const bool verboseOutput) {
+   // Number of buckets, i.e. of sparkline taps
+   size_t bins = 24;
+   const string requestedBins = attributes["--histbins"];
+   if (requestedBins.empty() == false) {
+      const long parsed = atol(requestedBins.c_str());
+      if (parsed < 1) {
+         cerr << "WARNING: --histbins wants a positive integer, using 24." << endl;
+      } else {
+         bins = static_cast<size_t>(parsed);
+      }
+   }
+
+   string denominator = attributes["--histdenom"];
+   if (denominator.empty() == true) {
+      denominator = "max";
+   }
+   if ((denominator != "max") && (denominator != "ref") && (denominator != "avg")) {
+      cerr << "WARNING: unknown --histdenom '" << denominator << "', using max." << endl;
+      denominator = "max";
+   }
+
+   const bool logScale = (attributes["--histscale"] == "log");
+   const bool signedDifferences = (attributes.find("--histsigned") != attributes.end());
+   const bool asciiBlocks = (attributes.find("--histascii") != attributes.end());
+
+   // Join the two datasets on the cell id and collect one difference per cell
+   vector<double> differences;
+   differences.reserve(orderedData1.size());
+   uint64_t same = 0;
+   uint64_t only1 = 0;
+   uint64_t only2 = 0;
+   uint64_t nonFinite = 0;
+   uint64_t undefined = 0;
+
+   for (map<uint, Real>::const_iterator it1 = orderedData1.begin(); it1 != orderedData1.end(); ++it1) {
+      map<uint, Real>::const_iterator it2 = orderedData2.find(it1->first);
+      if (it2 == orderedData2.end()) {
+         ++only1;
+         continue;
+      }
+      const double a = static_cast<double>(it1->second);
+      const double b = static_cast<double>(it2->second);
+      if ((std::isfinite(a) == false) || (std::isfinite(b) == false)) {
+         ++nonFinite;
+         continue;
+      }
+      if (a == b) {
+         ++same;
+      }
+      double difference = 0.0;
+      if (histDifference(a, b, denominator, &difference) == false) {
+         ++undefined;
+         continue;
+      }
+      differences.push_back((signedDifferences == false) ? std::fabs(difference) : difference);
+   }
+
+   for (map<uint, Real>::const_iterator it2 = orderedData2.begin(); it2 != orderedData2.end(); ++it2) {
+      if (orderedData1.find(it2->first) == orderedData1.end()) {
+         ++only2;
+      }
+   }
+
+   // Spread the differences over the buckets and find the range that is plotted
+   vector<uint64_t> counts(bins, 0);
+   double low = 0.0;
+   double high = 0.0;
+   uint64_t zeros = 0;
+   uint64_t below = 0;
+
+   if (differences.empty() == false) {
+      low = *std::min_element(differences.begin(), differences.end());
+      high = *std::max_element(differences.begin(), differences.end());
+
+      if (logScale == false) {
+         if (low == high) {
+            counts[bins / 2] = static_cast<uint64_t>(differences.size());
+         } else {
+            const double width = (high - low) / static_cast<double>(bins);
+            for (size_t i = 0; i < differences.size(); ++i) {
+               size_t bucket = static_cast<size_t>((differences[i] - low) / width);
+               if (bucket >= bins) {
+                  bucket = bins - 1;
+               }
+               ++counts[bucket];
+            }
+         }
+      } else {
+         // Bins of equal width in log10 of the magnitude, spanning whole decades. Exact zeros
+         // have no logarithm, so they are counted apart from the histogram.
+         double lowest = std::numeric_limits<double>::max();
+         double highest = 0.0;
+         for (size_t i = 0; i < differences.size(); ++i) {
+            const double magnitude = std::fabs(differences[i]);
+            if (magnitude == 0.0) {
+               ++zeros;
+               continue;
+            }
+            lowest = std::min(lowest, magnitude);
+            highest = std::max(highest, magnitude);
+         }
+
+         if (lowest == std::numeric_limits<double>::max()) {
+            counts[0] = zeros;
+            zeros = 0;
+         } else {
+            double lowExponent = std::floor(std::log10(lowest));
+            double highExponent = std::ceil(std::log10(highest));
+            if (highExponent <= lowExponent) {
+               highExponent = lowExponent + 1.0;
+            }
+            low = std::pow(10.0, lowExponent);
+            high = std::pow(10.0, highExponent);
+            const double width = (highExponent - lowExponent) / static_cast<double>(bins);
+            for (size_t i = 0; i < differences.size(); ++i) {
+               const double magnitude = std::fabs(differences[i]);
+               if (magnitude == 0.0) {
+                  continue;
+               }
+               size_t bucket = static_cast<size_t>((std::log10(magnitude) - lowExponent) / width);
+               if (bucket >= bins) {
+                  bucket = bins - 1;
+               }
+               if ((std::log10(magnitude) - lowExponent) < 0.0) {
+                  bucket = 0;
+                  ++below;
+               }
+               ++counts[bucket];
+            }
+         }
+      }
+   }
+
+   std::ostringstream name;
+   name << varToExtract << "[" << compToExtract << "]";
+
+   // Mark where the zero bin (or its edge if outside)
+   size_t zeroBucket = 0;
+   HistZeroMark zeroMark = HIST_ZERO_NONE;
+   if (differences.empty() == false) {
+      if ((logScale == false) && (same > 0)) {
+         zeroMark = HIST_ZERO_IN_BUCKET;
+         if (low == high) {
+            zeroBucket = bins / 2;   // every cell in one bucket, where the buckets are filled
+         } else {
+            zeroBucket = static_cast<size_t>((0.0 - low) / ((high - low) / static_cast<double>(bins)));
+            if (zeroBucket >= bins) {
+               zeroBucket = bins - 1;
+            }
+         }
+      } else if ((logScale == true) && (low == 0.0) && (high == 0.0)) {
+         // Exact zeros only, which a logarithmic scale counts in the first bucket instead of
+         // spreading them over decades.
+         zeroMark = HIST_ZERO_IN_BUCKET;
+         zeroBucket = 0;
+      } else if ((logScale == true) || (low > 0.0)) {
+         zeroMark = HIST_ZERO_BELOW;
+      } else if (high < 0.0) {
+         zeroMark = HIST_ZERO_ABOVE;
+      }
+   }
+
+   std::ostringstream line;
+   line << setw(24) << std::left << name.str() << std::right << ' ' << histFormat(low, histFieldWidth, true) << ' ' << histSparkline(counts, (asciiBlocks == true) ? histBlocksAscii : histBlocksUnicode, zeroBucket, zeroMark) << ' ' << histFormat(high, histFieldWidth, false) << " n=" << differences.size();
+   if (below > 0) {
+      line << " below=" << below;
+   }
+   if (zeros > 0) {
+      line << " zero=" << zeros;
+   }
+   if (undefined > 0) {
+      line << " undef=" << undefined;
+   }
+   if (nonFinite > 0) {
+      line << " nonfinite=" << nonFinite;
+   }
+   if ((only1 > 0) || (only2 > 0)) {
+      line << " only=" << only1 << "/" << only2;
+   }
+   if (same > 0) {
+      line << " same=" << same;
+   }
+
+   // In the compact mode the histogram is a comment on top of the tab-separated table
+   if (verboseOutput == false) {
+      cout << "# ";
+   }
+   cout << line.str() << endl;
+
+   return true;
+}
+
 /*! Compute statistics on a single file
  * \param size Return argument pointer, dataset size
  * \param mini Return argument pointer, dataset minimum
@@ -1612,6 +1955,7 @@ bool process2Files(const string fileName1, const string fileName2, const char* v
    map<uint, Real> orderedData1;
    map<uint, Real> orderedData2;
    Real absolute, relative, mini, maxi, size, avg, stdev;
+   bool spatialDataCompared = false;
 
    // If the user wants to check avgs, call the avgs check function and return it. Otherwise move on to compare
    // variables:
@@ -1702,6 +2046,7 @@ bool process2Files(const string fileName1, const string fileName2, const char* v
       outputDistance(2, &absolute, &relative, true, verboseOutput, false);
 
       outputDt(time2 - time1, verboseOutput, false);
+      spatialDataCompared = true;
 
       outputFile.close();
    }
@@ -1709,6 +2054,12 @@ bool process2Files(const string fileName1, const string fileName2, const char* v
    if (verboseOutput == false) {
       printNonVerboseData();
       cout << endl;
+   }
+
+   // The histogram is printed last so that in the compact directory mode it follows the table
+   // row of the same file pair.  Velocity block comparisons have no spatial data to plot.
+   if ((spatialDataCompared == true) && (attributes.find("--hist") != attributes.end())) {
+      outputHistogram(orderedData1, orderedData2, varToExtract, compToExtract, verboseOutput);
    }
 
    return 0;
@@ -1831,6 +2182,12 @@ int main(int argn, char* args[]) {
    defAttribs.insert(make_pair("--help", ""));
    defAttribs.insert(make_pair("--no-distrib", ""));
    defAttribs.insert(make_pair("--diff", ""));
+   defAttribs.insert(make_pair("--hist", ""));
+   defAttribs.insert(make_pair("--histbins", "24"));
+   defAttribs.insert(make_pair("--histscale", "linear"));
+   defAttribs.insert(make_pair("--histdenom", "max"));
+   defAttribs.insert(make_pair("--histsigned", ""));
+   defAttribs.insert(make_pair("--histascii", ""));
 
    descriptions["--meshname"] = "Name of the spatial mesh that is used in diff.";
    descriptions["--filemask"] = "File mask used in directory comparison mode. For example, if you want to compare "
@@ -1839,6 +2196,25 @@ int main(int argn, char* args[]) {
    descriptions["--diff"] = "If set, difference file(s) are written.";
    descriptions["--no-distrib"] =
        "If set, velocity block data are not compared even if the given variable corresponds to velocity block data.";
+   descriptions["--hist"] =
+       "If set, a one-line sparkline histogram of the pointwise relative differences is printed for the compared "
+       "variable. The two datasets are joined on the cell id as for the p-distances, but each cell enters the "
+       "histogram on its own, so cells that agree exactly are visible rather than averaged away. The bucket of "
+       "cells that did not change at all is enclosed in '>' and '<'; when zero lies off the plotted range, '<<' or "
+       "'>>' mark that edge instead. Cells whose value is a NaN or an infinity in either file are counted as "
+       "nonfinite and left out, cells whose difference is undefined or overflows as undef, and cells that only one "
+       "file has as only=<file1>/<file2>.";
+   descriptions["--histbins"] = "Number of buckets, i.e. of sparkline taps, of the --hist histogram.";
+   descriptions["--histscale"] =
+       "Scale of the --hist histogram: 'linear' spreads the buckets evenly over the smallest to the largest "
+       "difference, 'log' uses buckets of equal width in log10 of its magnitude and reports exact zeros apart.";
+   descriptions["--histdenom"] =
+       "Denominator of the pointwise relative difference of --hist: 'max' divides by the larger of the two "
+       "magnitudes, 'ref' by the value of the reference file (undefined wherever that vanishes), 'avg' by their mean.";
+   descriptions["--histsigned"] =
+       "If set, --hist histograms the signed difference instead of its absolute value.";
+   descriptions["--histascii"] =
+       "If set, --hist draws its sparkline with the ASCII characters .,-~:+=# instead of unicode blocks.";
 
    // Create default attributes
    for (map<string, string>::const_iterator it = defAttribs.begin(); it != defAttribs.end(); ++it) {
