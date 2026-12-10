@@ -80,17 +80,17 @@ namespace projects {
    }
 
    Realf Alfven::fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                       const uint popID,
+                                       const spatial_cell::PopIndex& popID,
                                        const uint nRequested
       ) const {
-      const AlfvenSpeciesParameters& sP = this->speciesParams[popID];
+      const AlfvenSpeciesParameters& sP = this->speciesParams[popID.species];
 
       // Fetch spatial cell center coordinates
       const Real x  = cell->parameters[CellParams::XCRD] + 0.5*cell->parameters[CellParams::DX];
       const Real y  = cell->parameters[CellParams::YCRD] + 0.5*cell->parameters[CellParams::DY];
       // const Real z  = cell->parameters[CellParams::ZCRD] + 0.5*cell->parameters[CellParams::DZ];
 
-      creal mass = getObjectWrapper().particleSpecies[popID].mass;
+      creal mass = getObjectWrapper().particleSpecies[popID.species].mass;
       creal mu0 = physicalconstants::MU_0;
       creal ALFVEN_VEL = this->B0 / sqrt(mu0 * sP.rho * mass);
 

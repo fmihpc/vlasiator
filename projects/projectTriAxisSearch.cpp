@@ -31,7 +31,7 @@ namespace projects {
    /*!
     * This assumes that the velocity space is isotropic (same resolution in vx, vy, vz).
     */
-   uint TriAxisSearch::findBlocksToInitialize(SpatialCell* cell,const uint popID) const {
+   uint TriAxisSearch::findBlocksToInitialize(SpatialCell* cell,const spatial_cell::PopIndex& popID) const {
       vmesh::VelocityMesh *vmesh = cell->get_velocity_mesh(popID);
 
       vmesh::GlobalID *GIDbuffer;
@@ -76,7 +76,7 @@ namespace projects {
       const size_t vzblocks_ini = cell->get_velocity_grid_length(popID)[2];
 
       vmesh::LocalID LID = 0;
-      const vector<std::array<Real, 3>> V0 = this->getV0(x+0.5*dx, y+0.5*dy, z+0.5*dz, popID);
+      const vector<std::array<Real, 3>> V0 = this->getV0(x+0.5*dx, y+0.5*dy, z+0.5*dz, popID.species);
       const bool singlePeak = ( V0.size() == 1 );
       // Loop over possible V peaks
       for (vector<std::array<Real, 3>>::const_iterator it = V0.begin(); it != V0.end(); it++) {
@@ -85,7 +85,7 @@ namespace projects {
          counterX = 0;
          while (search) {
             if ( (tolerance * minValue >
-                  probePhaseSpace(cell, popID, it->at(0) + counterX*dvxBlock, it->at(1), it->at(2))
+                  probePhaseSpace(cell, popID.species, it->at(0) + counterX*dvxBlock, it->at(1), it->at(2))
                   || counterX > vxblocks_ini ) ) {
                search = false;
             }
@@ -99,7 +99,7 @@ namespace projects {
          counterY = 0;
          while(search) {
             if ( (tolerance * minValue >
-                  probePhaseSpace(cell, popID, it->at(0), it->at(1) + counterY*dvyBlock, it->at(2))
+                  probePhaseSpace(cell, popID.species, it->at(0), it->at(1) + counterY*dvyBlock, it->at(2))
                   || counterY > vyblocks_ini ) ) {
                search = false;
             }
@@ -113,7 +113,7 @@ namespace projects {
          counterZ = 0;
          while(search) {
             if ( (tolerance * minValue >
-                  probePhaseSpace(cell, popID, it->at(0), it->at(1), it->at(2) + counterZ*dvzBlock)
+                  probePhaseSpace(cell, popID.species, it->at(0), it->at(1), it->at(2) + counterZ*dvzBlock)
                   || counterZ > vzblocks_ini ) ) {
                search = false;
             }

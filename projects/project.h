@@ -29,6 +29,7 @@
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
 #include <random>
+#include "../common.h"
 
 namespace projects {
 
@@ -156,7 +157,7 @@ namespace projects {
        * NOTE: This function is called inside parallel region so it must be declared as const.
        * The function stores the prepared blocks into cell->velocity_block_with_content_list and returns the count.
        */
-      virtual uint findBlocksToInitialize(spatial_cell::SpatialCell* cell,const uint popID) const;
+      virtual uint findBlocksToInitialize(spatial_cell::SpatialCell* cell,const spatial_cell::PopIndex& popID) const;
       
       /*! \brief Sets the distribution function in a cell.
        * 
@@ -191,13 +192,13 @@ namespace projects {
        * The physical unit of this quantity is 1/m^3.
        */
       virtual Realf fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                  const uint popID,
+                                  const spatial_cell::PopIndex& popID,
                                   const uint nRequested) const = 0;
 
       void printPopulations();
       
       virtual bool rescalesDensity(const uint popID) const;
-      void rescaleDensity(spatial_cell::SpatialCell* cell,const uint popID) const;
+      void rescaleDensity(spatial_cell::SpatialCell* cell,const spatial_cell::PopIndex popID) const;
       
       /** Get random number between 0 and 1.0. One should always first initialize the rng.
        * @param rngDataBuffer struct of type random_data
@@ -233,4 +234,3 @@ namespace projects {
 
 
 #endif
-

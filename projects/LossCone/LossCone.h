@@ -62,7 +62,7 @@ namespace projects {
       ) const override;
 
       virtual Realf fillPhaseSpace(spatial_cell::SpatialCell *cell,
-                                  const uint popID,
+                                  const spatial_cell::PopIndex& popID,
                                   const uint nRequested) const override;
       virtual Realf probePhaseSpace(spatial_cell::SpatialCell *cell,
                                     const uint popID,
