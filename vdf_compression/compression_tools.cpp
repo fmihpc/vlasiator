@@ -345,7 +345,7 @@ Real ASTERIX::get_Non_MaxWellianity(const spatial_cell::SpatialCell* cell, uint 
    b_par[2] = BZ / norm_par;
 
    // perpendicular unit vector 1 (bulk velocity perpendicular to b)
-   Real BV0 = sqrt(b_par[0] * V0[0] + b_par[1] * V0[1] + b_par[2] * V0[2]);
+   Real BV0 = b_par[0] * V0[0] + b_par[1] * V0[1] + b_par[2] * V0[2];
    b_perp1[0] = V0[0] - BV0 * b_par[0];
    b_perp1[1] = V0[1] - BV0 * b_par[1];
    b_perp1[2] = V0[2] - BV0 * b_par[2];
