@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iterator>
 #include <sys/time.h>
 #include "vlsv_writer.h"
 #include "vlsv_reader_parallel.h"
@@ -314,7 +315,8 @@ Real altcos(Real sza) {
    degrees = max(0.,degrees);
    degrees = min(120.,degrees);
 
-   int bin = degrees * 10.;
+   // Keep bin+1 inside the table at the 120 degree clamp.
+   int bin = std::min(static_cast<int>(degrees * 10.), static_cast<int>(std::size(chapman_euv_table)) - 2);
    Real interpolant = (degrees * 10.) - bin;
    return (1.-interpolant) * chapman_euv_table[bin] + interpolant * chapman_euv_table[bin+1];
 }
