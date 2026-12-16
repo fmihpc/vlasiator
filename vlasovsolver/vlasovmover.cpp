@@ -22,6 +22,7 @@
  */
 
 #include <cstdlib>
+#include <random>
 #include <vector>
 #include <stdint.h>
 
@@ -419,9 +420,9 @@ void calculateAcceleration(const uint popID,const uint globalMaxSubcycles,const 
    calculateMoments_V(mpiGrid, acceleratedCells, false);
 
    // set seed, initialise generator and get value. The order is the same
-   // for all cells, but varies with timestep.
-   std::default_random_engine rndState;
-   rndState.seed(P::tstep);
+   // for all cells, but varies with timestep. Not default_random_engine:
+   // its first draw from a small seed is small.
+   std::mt19937 rndState(P::tstep);
    uint map_order = std::uniform_int_distribution<>(0,2)(rndState);
 
    // Calculate length of step for each cell
