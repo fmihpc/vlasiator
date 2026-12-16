@@ -669,7 +669,7 @@ namespace vmesh {
 #ifdef USE_GPU
    inline bool VelocityBlockContainer::setNewCapacity(const vmesh::LocalID reqCapacity, gpuStream_t stream=0) {
       if (stream==0) {
-         gpuStream_t stream = gpu_getStream();
+         stream = gpu_getStream();
       }
       const vmesh::LocalID numberOfBlocks = cachedSize;
       const vmesh::LocalID currentCapacity = cachedCapacity;
@@ -835,7 +835,7 @@ namespace vmesh {
    }
    inline void VelocityBlockContainer::gpu_prefetchHost(gpuStream_t stream=0) {
       if (stream==0) {
-         gpuStream_t stream = gpu_getStream();
+         stream = gpu_getStream();
       }
       block_data.optimizeCPU(stream);
       parameters.optimizeCPU(stream);
@@ -843,7 +843,7 @@ namespace vmesh {
    }
    inline void VelocityBlockContainer::gpu_prefetchDevice(gpuStream_t stream=0) {
       if (stream==0) {
-         gpuStream_t stream = gpu_getStream();
+         stream = gpu_getStream();
       }
       block_data.optimizeGPU(stream);
       parameters.optimizeGPU(stream);
