@@ -1618,7 +1618,7 @@ namespace SBC {
                // clang-format on
 
                Eigen::Vector3d b(nodes[n].x.data());
-               b.normalized();
+               b.normalize();
                if (nodes[n].x[2] >= 0) {
                   b *= -1;
                }
@@ -1646,7 +1646,7 @@ namespace SBC {
                // clang-format on
 
                Eigen::Vector3d b(nodes[n].x.data());
-               b.normalized();
+               b.normalize();
                if (nodes[n].x[2] >= 0) {
                   b *= -1;
                }
