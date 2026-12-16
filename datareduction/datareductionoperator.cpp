@@ -386,9 +386,8 @@ namespace DRO {
 
       assert(varBuffer.size() == (unsigned int)numFloats);
 
-      for(int i=0; i<numFloats; i++) {
-         buffer[i] = varBuffer[i];
-      }
+      const char* ptr = reinterpret_cast<const char*>(varBuffer.data());
+      for (uint i = 0; i < numFloats*sizeof(Real); ++i) buffer[i] = ptr[i];
 
       return true;
    }
