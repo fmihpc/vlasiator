@@ -786,7 +786,7 @@ bool map_1d(SpatialCell* spatial_cell,
 //#endif
                // TODO does this actually make sense?
                //lagrangian_gk_r = lagrangian_gk_r_first + k * gk_ratio + 1;
-               Veci lagrangian_gk_r = to_gk(v_r, intersection_min, gk_ratio, dimension, popID);
+               lagrangian_gk_r = to_gk(v_r, intersection_min, gk_ratio, dimension, popID);
                // std::cerr << "old gk_r: " << truncatei((v_r-intersection_min) / intersection_dk)[0] << ", new gk_r: " << lagrangian_gk_r[0] << "\n";
 
                //limits in lagrangian k for target column. Also take into
