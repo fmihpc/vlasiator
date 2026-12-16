@@ -4015,7 +4015,7 @@ namespace SBC {
                       creal RnormX = RX / rlength;
                       creal RnormY = RY / rlength;
                       creal RnormZ = RZ / rlength;
-                      creal vdotr = (vx * RnormX + vy * RnormY * vz * RnormZ);
+                      creal vdotr = (vx * RnormX + vy * RnormY + vz * RnormZ);
 
                       // v_r = -v_r = -r <v, r> (where r is normalized)
                       // => v = v - 2*r <r,v>
