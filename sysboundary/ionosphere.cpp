@@ -1586,7 +1586,7 @@ namespace SBC {
                   degrees = min(120., degrees);
 
                   int bin = degrees * 10.;
-                  Real interpolant = bin - (degrees * 10.);
+                  Real interpolant = (degrees * 10.) - bin;
                   return (1. - interpolant) * chapman_euv_table[bin] + interpolant * chapman_euv_table[bin + 1];
                };
 
