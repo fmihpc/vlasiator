@@ -823,7 +823,6 @@ namespace DRO {
     */
    VariableRelativeEntropy::VariableRelativeEntropy(cuint _popID): DataReductionOperator(),popID(_popID) {
       popName = getObjectWrapper().particleSpecies[popID].name;
-      speciesMass = getObjectWrapper().particleSpecies[popID].mass;
    }
    VariableRelativeEntropy::~VariableRelativeEntropy() { }
 
@@ -915,10 +914,11 @@ namespace DRO {
    }
 
    bool VariableRelativeEntropy::setSpatialCell(const SpatialCell* cell) {
-      density   = cell-> parameters[CellParams::RHOM] / speciesMass;
-      averageVX = cell-> parameters[CellParams::VX];
-      averageVY = cell-> parameters[CellParams::VY];
-      averageVZ = cell-> parameters[CellParams::VZ];
+      // moments of this population's f, as in VariableNonMaxwellianity
+      density   = cell->get_population(popID).RHO_V;
+      averageVX = cell->get_population(popID).V_V[0];
+      averageVY = cell->get_population(popID).V_V[1];
+      averageVZ = cell->get_population(popID).V_V[2];
       for(int i = 0; i < 3; i++) {
          Temperature[i] = 0.0;
       }
@@ -936,7 +936,6 @@ namespace DRO {
     */
    VariableNonMaxwellianess::VariableNonMaxwellianess(cuint _popID): DataReductionOperator(),popID(_popID) {
       popName = getObjectWrapper().particleSpecies[popID].name;
-      speciesMass = getObjectWrapper().particleSpecies[popID].mass;
    }
    VariableNonMaxwellianess::~VariableNonMaxwellianess() { }
 
@@ -1029,10 +1028,11 @@ namespace DRO {
    }
 
    bool VariableNonMaxwellianess::setSpatialCell(const SpatialCell* cell) {
-      density   = cell-> parameters[CellParams::RHOM] / speciesMass;
-      averageVX = cell-> parameters[CellParams::VX];
-      averageVY = cell-> parameters[CellParams::VY];
-      averageVZ = cell-> parameters[CellParams::VZ];
+      // moments of this population's f, as in VariableNonMaxwellianity
+      density   = cell->get_population(popID).RHO_V;
+      averageVX = cell->get_population(popID).V_V[0];
+      averageVY = cell->get_population(popID).V_V[1];
+      averageVZ = cell->get_population(popID).V_V[2];
       for(int i = 0; i < 3; i++) {
          Temperature[i] = 0.0;
       }

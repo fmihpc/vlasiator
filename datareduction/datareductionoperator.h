@@ -395,7 +395,6 @@ namespace DRO {
       virtual bool setSpatialCell(const SpatialCell* cell);
 
    protected:
-      Real speciesMass;
       Real density;
       Real averageVX, averageVY, averageVZ;
       Real Temperature[3];
@@ -415,7 +414,6 @@ namespace DRO {
       virtual bool setSpatialCell(const SpatialCell* cell);
 
    protected:
-      Real speciesMass;
       Real density;
       Real averageVX, averageVY, averageVZ;
       Real Temperature[3];
