@@ -197,9 +197,7 @@ namespace arch{
 
       buf(T * const _ptr, uint _bytes) : ptr(_ptr), bytes(_bytes) {
 #ifdef _OPENMP
-         const uint thread_id = omp_get_thread_num();
-#else
-         const uint thread_id = 0;
+         thread_id = omp_get_thread_num();
 #endif
          CHK_ERR(cudaMallocAsync(&d_ptr, bytes, gpuStreamList[thread_id]));
          syncDeviceData();
