@@ -1596,7 +1596,6 @@ namespace SBC {
                Real chi = acos(coschi);
                Real qprime = altcos(chi);
 
-               const Real F10_7 = 100;
                Real sigmaP_dayside = c1p * pow(F10_7, c2p) * pow(qprime, c3p);
                Real sigmaH_dayside = c1h * pow(F10_7, c2h) * pow(qprime, c3h);
 
