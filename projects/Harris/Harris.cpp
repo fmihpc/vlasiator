@@ -36,7 +36,11 @@ using namespace spatial_cell;
 
 namespace projects {
    Harris::Harris(): TriAxisSearch() { }
-   Harris::~Harris() { }
+   Harris::~Harris() {
+      for (HarrisSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
    
    bool Harris::initialize(void) {return Project::initialize();}
    

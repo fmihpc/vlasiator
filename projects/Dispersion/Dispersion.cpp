@@ -39,7 +39,11 @@ using namespace spatial_cell;
 
 namespace projects {
    Dispersion::Dispersion(): Project() { }
-   Dispersion::~Dispersion() { }
+   Dispersion::~Dispersion() {
+      for (DispersionSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    bool Dispersion::initialize(void) {return Project::initialize();}
 

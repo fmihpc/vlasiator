@@ -39,7 +39,11 @@ Real projects::Fluctuations::rndRho, projects::Fluctuations::rndVel[3];
 
 namespace projects {
    Fluctuations::Fluctuations(): TriAxisSearch() { }
-   Fluctuations::~Fluctuations() { }
+   Fluctuations::~Fluctuations() {
+      for (FluctuationsSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
    bool Fluctuations::initialize(void) {return Project::initialize();}
 
    void Fluctuations::addParameters() {

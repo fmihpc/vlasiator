@@ -44,7 +44,11 @@ using namespace spatial_cell;
 
 namespace projects {
    Magnetosphere::Magnetosphere(): TriAxisSearch() {}
-   Magnetosphere::~Magnetosphere() { }
+   Magnetosphere::~Magnetosphere() {
+      for (MagnetosphereSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
    
    void Magnetosphere::addParameters() {
       typedef Readparameters RP;

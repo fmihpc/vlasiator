@@ -45,11 +45,12 @@ struct ObjectWrapper {
       for (species::Species* species : particleSpeciesRead) {
          delete species;
       }
+      delete project; // projects hold no MPI or device resources
    }
 
    std::vector<species::Species> particleSpecies;           /**< Parameters for all particle species.*/
    std::vector<species::Species*> particleSpeciesRead;           /**< Parameters for all particle species.*/
-   projects::Project*                    project;           /**< Simulated project.*/
+   projects::Project*                    project = nullptr; /**< Simulated project, owned by the wrapper.*/
    SysBoundary sysBoundaryContainer;                        /**< Container for sysboundaries.*/
 
    bool addParameters();                                    /**< Add config file parameters for objects held in this wrapper */

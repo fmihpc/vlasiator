@@ -43,7 +43,11 @@ Real projects::MultiPeak::rhoRnd;
 namespace projects {
 MultiPeak::MultiPeak() : TriAxisSearch() {}
 
-MultiPeak::~MultiPeak() {}
+MultiPeak::~MultiPeak() {
+   for (MultiPeakSpeciesParameters* sP : speciesParamsRead) {
+      delete sP;
+   }
+}
 
 bool MultiPeak::initialize(void) { return Project::initialize(); }
 

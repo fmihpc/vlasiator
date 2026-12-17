@@ -40,7 +40,11 @@ Real projects::LossCone::rndRho, projects::LossCone::rndVel[3];
 
 namespace projects {
    LossCone::LossCone(): TriAxisSearch() { }
-   LossCone::~LossCone() { }
+   LossCone::~LossCone() {
+      for (LossConeSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
    bool LossCone::initialize(void) {return Project::initialize();}
 
    void LossCone::addParameters() {
