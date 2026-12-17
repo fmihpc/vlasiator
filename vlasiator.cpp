@@ -304,11 +304,6 @@ int simulate(int argn,char* args[]) {
    readparameters.parse(extras, filenames, false); // Final parse
    readparameters.helpMessage(); // Call after last parse, exits after printing help if help requested
    Readparameters::parseComposing(); //has to be done afterwards, will do callbacks on the final addComposing values that are parsed here
-   // Every parse writes into these through the references given to Readparameters::add
-   for (species::Species* species : getObjectWrapper().particleSpeciesRead) {
-      delete species;
-   }
-   getObjectWrapper().particleSpeciesRead.clear();
    P::getParameters();
 
    Project* project = getObjectWrapper().project;

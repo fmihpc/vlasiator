@@ -39,6 +39,13 @@ namespace projects {
 
 struct ObjectWrapper {
    ObjectWrapper() { }
+   /** Runs after main(). Readparameters keeps references into the read-in
+    *  species until then, so they cannot be freed any earlier. */
+   ~ObjectWrapper() {
+      for (species::Species* species : particleSpeciesRead) {
+         delete species;
+      }
+   }
 
    std::vector<species::Species> particleSpecies;           /**< Parameters for all particle species.*/
    std::vector<species::Species*> particleSpeciesRead;           /**< Parameters for all particle species.*/
