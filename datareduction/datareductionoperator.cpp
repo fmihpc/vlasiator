@@ -22,6 +22,7 @@
  */
 
 #include <cstdlib>
+#include <cstring>
 #include <mpi.h>
 #include <iostream>
 #include <limits>
@@ -386,8 +387,7 @@ namespace DRO {
 
       assert(varBuffer.size() == (unsigned int)numFloats);
 
-      const char* ptr = reinterpret_cast<const char*>(varBuffer.data());
-      for (uint i = 0; i < numFloats*sizeof(Real); ++i) buffer[i] = ptr[i];
+      std::memcpy(buffer, varBuffer.data(), numFloats * sizeof(Real));
 
       return true;
    }
