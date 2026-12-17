@@ -24,7 +24,6 @@
 #include "common.h"
 #include <cstdlib>
 #include <iostream>
-#include <iomanip> // for setprecision()
 #include <cmath>
 #include <vector>
 #include <sstream>
@@ -35,12 +34,9 @@
 #include "grid.h"
 #include "vlasovsolver/vlasovmover.h"
 #include "definitions.h"
-#include "mpiconversion.h"
 #include "logger.h"
 #include "parameters.h"
-#include "datareduction/datareducer.h"
 #include "sysboundary/sysboundary.h"
-#include "fieldsolver/fs_common.h"
 #include "fieldsolver/gridGlue.hpp"
 #include "fieldsolver/derivatives.hpp"
 #include "vlasovsolver/cpu_trans_pencils.hpp"
@@ -50,11 +46,9 @@
 #include "object_wrapper.h"
 #include "memory_report.h"
 
-#ifdef PAPI_MEM
-#include "papi.h"
-#endif
 
 #include "vlasovsolver/cpu_trans_pencils.hpp"
+#include "spatial_cells/block_adjust_wrapper.hpp"
 #ifdef USE_GPU
 #include "arch/gpu_base.hpp"
 #endif

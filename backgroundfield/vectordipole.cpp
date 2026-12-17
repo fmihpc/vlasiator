@@ -27,6 +27,7 @@ Background magnetic field class of Vlasiator.
 #include <math.h>
 #include "vectordipole.hpp"
 #include "../common.h"
+#include "functions.hpp"
 
 // tilt_angle_phi is from the z-axis in radians
 // tilt_angle_theta is from the Sun-Earth-line in radians

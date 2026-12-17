@@ -21,13 +21,14 @@
 #ifndef DERIVATIVES_HPP
 #define DERIVATIVES_HPP
 
-#include <array>
+#include <dccrg.hpp>
+#include <dccrg_cartesian_geometry.hpp>
 
 #include "../definitions.h"
+#include "../common.h"
+#include "../spatial_cells/spatial_cell_wrapper.hpp"
 //#include "../spatial_cells/spatial_cell_wrapper.hpp"
-#include "../sysboundary/sysboundary.h"
 
-#include "fs_limiters.h"
 
 void calculateDerivativesSimple(fsgrids::perbspan perb,
                                 fsgrids::momentsspan moments,
@@ -43,6 +44,6 @@ void calculateCurvatureSimple(fsgrids::volspan vol,
                               fsgrids::constbgbspan bgb,
                               fsgrids::technicalspan technical, FieldSolverGrid &fsgrid);
 
-void calculateScaledDeltasSimple(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid);
+void calculateScaledDeltasSimple(dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid);
 
 #endif

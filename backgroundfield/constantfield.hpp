@@ -24,7 +24,8 @@ Background magnetic field class of Vlasiator.
 
 #ifndef CONSTANTFIELD_HPP
 #define CONSTANTFIELD_HPP
-#include "fieldfunction.hpp"
+#include "../definitions.h"
+#include "functions.hpp"
 
 
 

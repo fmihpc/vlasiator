@@ -25,7 +25,6 @@
 
 #include <vector>
 
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 
 void sortBlocklistByDimension( //const spatial_cell::SpatialCell* spatial_cell, 

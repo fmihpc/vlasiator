@@ -20,13 +20,12 @@
 #ifndef LDZ_MAGNETIC_FIELD_HPP
 #define LDZ_MAGNETIC_FIELD_HPP
 
-#include <vector>
 
 #include "../definitions.h"
 #include "../common.h"
+#include "../sysboundary/sysboundary.h"
 //#include "../spatial_cells/spatial_cell_wrapper.hpp"
 
-#include "fs_common.h"
 
 void propagateMagneticFieldSimple(fsgrids::perbspan perb,
                                   fsgrids::perbspan perbdt2,

@@ -285,6 +285,8 @@ bool readNBlocks(vlsv::ParallelReader& file, const std::string& meshName,
    for (uint i_domain = 0; i_domain < N_domains; ++i_domain) {
       N_spatialCells += domainInfo[2 * i_domain];
    }
+   delete[] domainInfo;
+   domainInfo = NULL;
    nBlocks.resize(N_spatialCells);
 
    #pragma omp parallel for
@@ -298,7 +300,8 @@ bool readNBlocks(vlsv::ParallelReader& file, const std::string& meshName,
 
    // Iterate over all particle species and read in BLOCKSPERCELL array
    // to all processes, and add the values to nBlocks
-   uint64_t* buffer = new uint64_t[N_spatialCells];
+   // file.read() allocates a new array on every call
+   uint64_t* buffer = NULL;
    for (set<string>::const_iterator s = speciesNames.begin(); s != speciesNames.end(); ++s) {
       attribsIn.clear();
       attribsIn.push_back(make_pair("mesh", meshName));
@@ -315,9 +318,9 @@ bool readNBlocks(vlsv::ParallelReader& file, const std::string& meshName,
       for (size_t i = 0; i < N_spatialCells; ++i) {
          nBlocks[i] += buffer[i];
       }
+      delete[] buffer;
+      buffer = NULL;
    }
-   delete[] buffer;
-   buffer = NULL;
    return success;
 }
 
@@ -925,6 +928,8 @@ bool _readBlockDataCompressionMLP(vlsv::ParallelReader & file,
                ASTERIX::overwrite_cellids_vdf_single_cell<Realf>(b._cids, popID,sc,column,b._vcoords, b._vspace, b._map);
             }
          }
+         // PhaseSpaceUnion leaves freeing the weights to its user
+         free(b._network_weights);
       }else{
          char* ptr=nullptr;
          if (file.readArray("BLOCKVARIABLE", attribs, scanBytesPerCell[0], 0, ptr) == false) {
@@ -1196,6 +1201,8 @@ bool readBlockData(vlsv::ParallelReader& file, const string& meshName, const vec
          logFile << "(RESTART): This must be a non Asterix Restart" << endl << write;
          if (file.getArrayInfo("BLOCKVARIABLE",attribs,arraySize,vectorSize,dataType,byteSize) == false) {
             logFile << "(RESTART)  ERROR: Failed to read BLOCKVARIABLE INFO" << endl << write;
+            delete[] blocksPerCell;
+            delete[] offsetArray;
             return false;
          }
       }
@@ -1664,6 +1671,9 @@ bool exec_readGrid(dccrg::Dccrg<SpatialCell, dccrg::Cartesian_Geometry>& mpiGrid
    if (file.open(name, MPI_COMM_WORLD, MASTER_RANK, MPIinfo) == false) {
       success = false;
    }
+   if (MPIinfo != MPI_INFO_NULL) {
+      MPI_Info_free(&MPIinfo);
+   }
    exitOnError(success, "(RESTART) Could not open file", MPI_COMM_WORLD);
 
    // Around May 2015 time was renamed from "t" to "time", we try to read both,
@@ -2027,6 +2037,8 @@ bool readFsgridDecomposition(vlsv::ParallelReader& file, std::array<fsgrid::Task
       for (int i = 0; i < 2 * fsgridInputRanks; i += 2) {
          mesh_domain_sizes.push_back(domainInfo[i]);
       }
+      delete[] domainInfo;
+      domainInfo = NULL;
       list<pair<string, string>> mesh_attribs;
       mesh_attribs.push_back(make_pair("name", "fsgrid"));
       std::vector<fsgrid::FsSize_t> rank_first_ids(fsgridInputRanks);

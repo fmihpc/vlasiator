@@ -22,7 +22,7 @@
  */
 
 #include <cstdlib>
-#include <iostream>
+#include <random>
 #include <vector>
 #include <stdint.h>
 
@@ -30,7 +30,6 @@
    #include <omp.h>
 #endif
 
-#include <zoltan.h>
 #include <dccrg.hpp>
 #include <phiprof.hpp>
 
@@ -38,12 +37,12 @@
 #include "../grid.h"
 #include "../definitions.h"
 #include "../object_wrapper.h"
-#include "../mpiconversion.h"
 
 #include "arch_moments.h"
 
 #include "cpu_trans_pencils.hpp"
 #include "cpu_acc_transform.hpp" // for updateAccelerationMaxdt
+#include "../parameters.h"
 #ifdef USE_GPU
 #include "gpu_moments.h"
 #include "gpu_acc_semilag.hpp"
@@ -421,9 +420,9 @@ void calculateAcceleration(const uint popID,const uint globalMaxSubcycles,const 
    calculateMoments_V(mpiGrid, acceleratedCells, false);
 
    // set seed, initialise generator and get value. The order is the same
-   // for all cells, but varies with timestep.
-   std::default_random_engine rndState;
-   rndState.seed(P::tstep);
+   // for all cells, but varies with timestep. Not default_random_engine:
+   // its first draw from a small seed is small.
+   std::mt19937 rndState(P::tstep);
    uint map_order = std::uniform_int_distribution<>(0,2)(rndState);
 
    // Calculate length of step for each cell
@@ -513,7 +512,7 @@ void calculateAcceleration(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& 
          // volume) do not need to be propagated:
          phiprof::Timer gatherTimer {"Gather subcycles and propagated cells"};
          vector<CellID> acceleratedCells;
-         #pragma omp parallel for
+         #pragma omp parallel for reduction(max:maxSubcycles)
          for (size_t c=0; c<cells.size(); ++c) {
             SpatialCell* SC = mpiGrid[cells[c]];
             const vmesh::VelocityMesh* vmesh = SC->get_velocity_mesh(popID);

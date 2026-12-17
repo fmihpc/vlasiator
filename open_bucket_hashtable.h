@@ -21,7 +21,6 @@
  */
 #pragma once
 
-#include <algorithm>
 #include <vector>
 #include <stdexcept>
 #include <cassert>

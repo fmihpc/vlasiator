@@ -20,7 +20,6 @@
  */
 #ifndef CPU_ACC_MAP_H
 #define CPU_ACC_MAP_H
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "vec.h"
 

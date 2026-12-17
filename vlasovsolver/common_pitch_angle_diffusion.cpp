@@ -30,8 +30,6 @@
 //#include <cmath> // NaN Inf checks
 #include <iostream>
 #include <fstream>
-#include <iomanip>
-#include <iterator>
 #include <Eigen/Geometry>
 #include "common_pitch_angle_diffusion.hpp"
 

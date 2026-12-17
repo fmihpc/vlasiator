@@ -26,7 +26,6 @@ Background magnetic field class of Vlasiator.
 #define INTEGRATEFIELDFUNCTION_HPP
 
 
-#include "quadr.hpp"
 #include "functions.hpp"
 /*!
   Average of f1 along a coordinate-aligned line starting from r1,

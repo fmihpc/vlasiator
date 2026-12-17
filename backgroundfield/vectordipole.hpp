@@ -25,7 +25,7 @@ Background magnetic field class of Vlasiator.
 
 #ifndef VECTORDIPOLE_HPP
 #define VECTORDIPOLE_HPP
-#include "fieldfunction.hpp"
+#include "functions.hpp"
 
 
 

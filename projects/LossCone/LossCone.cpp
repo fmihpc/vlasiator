@@ -22,8 +22,6 @@
  */
 
 #include <cstdlib>
-#include <iostream>
-#include <iomanip>
 #include <cmath>
 
 #include "../../common.h"
@@ -33,6 +31,7 @@
 #include "../../backgroundfield/constantfield.hpp"
 
 #include "LossCone.h"
+#include "../../parameters.h"
 
 using namespace spatial_cell;
 
@@ -41,7 +40,11 @@ Real projects::LossCone::rndRho, projects::LossCone::rndVel[3];
 
 namespace projects {
    LossCone::LossCone(): TriAxisSearch() { }
-   LossCone::~LossCone() { }
+   LossCone::~LossCone() {
+      for (LossConeSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
    bool LossCone::initialize(void) {return Project::initialize();}
 
    void LossCone::addParameters() {

@@ -26,7 +26,6 @@
 
 #include <vector>
 #include "../definitions.h"
-#include "../readparameters.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "sysboundarycondition.h"
 
@@ -115,7 +114,7 @@ namespace SBC {
       uint geometry; /*!< Geometry of the copy sphere, 0: inf-norm (diamond), 1: 1-norm (square), 2: 2-norm (circle, DEFAULT), 3: polar-plane cylinder with line dipole. */
 
       static std::vector<CopysphereSpeciesParameters> speciesParams;
-      static std::vector<CopysphereSpeciesParameters*> speciesParamsRead;
+      std::vector<CopysphereSpeciesParameters*> speciesParamsRead;
       bool zeroPerB;
 
       spatial_cell::SpatialCell templateCell;

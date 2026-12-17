@@ -27,7 +27,6 @@
 #include <cmath>
 #include <list>
 #include <sstream>
-#include <dirent.h>
 #include <stdio.h>
 
 #include <unordered_set>
@@ -38,7 +37,6 @@
 #include <vlsv_writer.h>
 #include <vlsv_amr.h>
 #include <Eigen/Dense>
-#include <phiprof.hpp>
 
 #include "vlsv_util.h"
 #include "vlsvreaderinterface.h"

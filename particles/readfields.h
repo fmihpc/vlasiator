@@ -21,14 +21,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "vlsv_reader.h"
 #include "vlsvreaderinterface.h"
 #include "field.h"
+#include "particleparameters.h"
 #include <fsgrid.hpp>
 #include <algorithm>
 #include <vector>
 #include <string>
-#include <set>
 #include <cstring>
 
 #define DEBUG

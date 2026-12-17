@@ -25,7 +25,6 @@
  */
 
 #include <cstdlib>
-#include <iostream>
 
 #include "setmaxwellian.h"
 #include "../vlasovsolver/vlasovmover.h"
@@ -34,6 +33,7 @@
 #include "../projects/project.h" // for MaxwellianPhaseSpaceDensity
 #include "inflow.h"
 #include "sysboundarycondition.h"
+#include "../readparameters.h"
 
 namespace SBC {
    Maxwellian::Maxwellian() : Inflow() {}

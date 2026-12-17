@@ -20,12 +20,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <algorithm>
 #include <cmath>
-#include <utility>
 
 #include <Eigen/Geometry>
-#include "../common.h"
+#include <phiprof.hpp>
 #include "cpu_acc_intersections.hpp"
 #include "cpu_acc_transform.hpp"
 

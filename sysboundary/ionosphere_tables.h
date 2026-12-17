@@ -25,6 +25,8 @@
  */
 #pragma once
 
+#include "../definitions.h"
+
 // Tabulated chapman function for atmospheric absorption of EUV values, from Laundal et al. 2024
 const static Real chapman_euv_table[1201] = {
    1.00000e+00, 9.99998e-01, 9.99994e-01, 9.99986e-01, 9.99976e-01, 9.99962e-01, 9.99946e-01, 9.99926e-01, 9.99904e-01, 9.99878e-01,

@@ -32,9 +32,7 @@
 #include <iostream>
 
 #include "../parameters.h"
-#include "../vlasovsolver/vlasovmover.h"
 #include "sysboundarycondition.h"
-#include "../projects/projects_common.h"
 #include "../object_wrapper.h"
 
 using namespace std;

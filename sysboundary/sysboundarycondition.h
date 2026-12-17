@@ -263,8 +263,8 @@ namespace SBC {
 
          /*! Precedence value of the system boundary condition. */
          uint precedence;
-         /*! Is the boundary condition dynamic in time or not. */
-         bool dynamic;
+         /*! Is the boundary condition dynamic in time or not. Read by SysBoundary::getParameters() before initSysBoundary() sets it. */
+         bool dynamic = false;
          /*! Array of bool telling whether the system is periodic in any direction. */
          std::array<bool, 3> periodic;
          /*! Map of closest nonsysboundarycells. Used in getAllClosestNonsysboundaryCells. */

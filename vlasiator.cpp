@@ -29,7 +29,6 @@
 #include <ctime>
 #include <cstdlib>
 #include <iostream>
-#include <chrono>
 
 #ifdef _OPENMP
    #include <omp.h>
@@ -67,7 +66,6 @@
 #include "velocity_mesh_parameters.h"
 #include "fieldsolver/gridGlue.hpp"
 #include "fieldsolver/derivatives.hpp"
-#include "vdf_compression/compression.h"
 
 #include <signal.h>
 
@@ -575,9 +573,6 @@ int simulate(int argn,char* args[]) {
    initializeDataReducers(&outputReducer, &diagnosticReducer);
    initDROsTimer.stop();
 
-   // Free up memory:
-   readparameters.~Readparameters();
-
    if(P::writeFullBGB) {
       logFile << "Writing out full BGB components and derivatives and exiting." << endl << writeVerbose;
 
@@ -619,9 +614,10 @@ int simulate(int argn,char* args[]) {
       logFile.close();
       if (P::diagnosticInterval != 0) diagnostic.close();
 
+      SBC::ionosphereGrid.freeIonosphereCommunicator();
       fsgrid.finalize();
 
-      MPI_Finalize();
+      // main() finalizes MPI after mpiGrid and the other locals are destroyed
       return 0;
    }
 
@@ -1447,10 +1443,11 @@ int simulate(int argn,char* args[]) {
    mainTimer.stop();
 
    #ifdef USE_GPU
-   // Deallocate buffers, clear device
+   // Delete the boundary conditions (their template cells hold device memory)
+   // while the device is still set up, then deallocate buffers and clear device
+   getObjectWrapper().sysBoundaryContainer.clear();
    vmesh::deallocateMeshWrapper();
    gpu_clear_device();
-   getObjectWrapper().sysBoundaryContainer.clear();
    #endif
 
    phiprof::print(MPI_COMM_WORLD,"phiprof");
@@ -1463,6 +1460,8 @@ int simulate(int argn,char* args[]) {
    if (P::diagnosticInterval != 0) {
       diagnostic.close();
    }
+
+   SBC::ionosphereGrid.freeIonosphereCommunicator();
 
    return 0;
 }

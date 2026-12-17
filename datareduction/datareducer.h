@@ -25,7 +25,6 @@
 
 #include "../grid.h"
 #include <vector>
-#include "fsgrid.hpp"
 
 #include "../definitions.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"

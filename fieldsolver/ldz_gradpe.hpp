@@ -21,6 +21,9 @@
 #define LDZ_GRADPE_HPP
 
 #include "../definitions.h"
+#include "../common.h"
+
+class SysBoundary;
 
 void calculateGradPeTermSimple(fsgrids::egradpespan egradpe,
                                fsgrids::egradpespan egradpedt2,

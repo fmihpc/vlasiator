@@ -26,15 +26,11 @@
 
 #include <cstdint>
 #include <vector>
-#include <functional>
 #include "../definitions.h"
-#include "../readparameters.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "sysboundarycondition.h"
 #include "../backgroundfield/fieldfunction.hpp"
-#include "../fieldsolver/fs_common.h"
 
-#include <Eigen/Sparse>
 #include <Eigen/Geometry>
 
 using namespace projects;
@@ -194,6 +190,7 @@ namespace SBC {
       void normalizeRadius(Node& n, Real R); /*!< Scale all coordinates onto sphere with radius R */
       void updateConnectivity();          /*!< Re-link elements and nodes */
       void updateIonosphereCommunicator(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid, fsgrids::technicalspan technical, FieldSolverGrid &fsgrid); /*!< (Re-)create the subcommunicator for ionosphere-internal communication */
+      void freeIonosphereCommunicator(); /*!< Free the ionosphere subcommunicator, if any. Call before MPI_Finalize. */
       void initializeTetrahedron();       /*!< Initialize grid as a base tetrahedron */
       void initializeOctahedron();        /*!< Initialize grid as a base octahedron */
       void initializeIcosahedron();       /*!< Initialize grid as a base icosahedron */
@@ -617,7 +614,7 @@ namespace SBC {
       virtual std::string getName() const override;
       virtual uint getIndex() const override;
       static Real radius; /*!< Radius of the inner simulation boundary */
-      static std::vector<IonosphereSpeciesParameters*> speciesParamsRead;
+      std::vector<IonosphereSpeciesParameters*> speciesParamsRead;
       static std::vector<IonosphereSpeciesParameters> speciesParams;
 
       // Parameters of the ionosphere model

@@ -28,7 +28,6 @@
 #include <array>
 #include "../common.h"
 #include "../fieldsolver/fs_common.h"
-#include "../fieldsolver/derivatives.hpp"
 #include "../sysboundary/ionosphere.h"
 #include "../logger.h"
 extern Logger logFile;

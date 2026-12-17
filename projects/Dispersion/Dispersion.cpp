@@ -22,14 +22,11 @@
  */
 
 #include <cstdlib>
-#include <iostream>
-#include <iomanip>
 #include <cmath>
 
 #include "../../common.h"
 #include "../../readparameters.h"
 #include "../../object_wrapper.h"
-#include "../../velocity_mesh_parameters.h"
 #include "../../backgroundfield/backgroundfield.h"
 #include "../../backgroundfield/constantfield.hpp"
 
@@ -42,7 +39,11 @@ using namespace spatial_cell;
 
 namespace projects {
    Dispersion::Dispersion(): Project() { }
-   Dispersion::~Dispersion() { }
+   Dispersion::~Dispersion() {
+      for (DispersionSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    bool Dispersion::initialize(void) {return Project::initialize();}
 

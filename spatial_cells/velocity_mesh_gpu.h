@@ -141,11 +141,11 @@ namespace vmesh {
    // ***** DEFINITIONS OF MEMBER FUNCTIONS ***** //
 
 
-   inline VelocityMesh::VelocityMesh() {
+   // Constructed in place: assigning temporaries leaks with hashinator before its move-assignment fix
+   inline VelocityMesh::VelocityMesh()
+      : globalToLocalMap(INIT_MAP_SIZE), localToGlobalMap(INIT_VMESH_SIZE) {
       meshID = std::numeric_limits<size_t>::max();
       // Set sizepower to 10 (1024 blocks) straight away so there's enough room to grow?
-      globalToLocalMap = Hashinator::Hashmap<vmesh::GlobalID,vmesh::LocalID>(INIT_MAP_SIZE);
-      localToGlobalMap = split::SplitVector<vmesh::GlobalID>(INIT_VMESH_SIZE);
       localToGlobalMap.clear();
       ltg_size = 0;
       ltg_capacity = INIT_VMESH_SIZE;
@@ -319,8 +319,9 @@ namespace vmesh {
          ltg_capacity = 1;
          gtl_sizepower = 4;
          globalToLocalMap = Hashinator::Hashmap<vmesh::GlobalID,vmesh::LocalID>(gtl_sizepower);
-         localToGlobalMap = split::SplitVector<vmesh::GlobalID>(ltg_capacity);
+         // Shrink in place rather than assign a temporary (see the constructor)
          localToGlobalMap.clear();
+         localToGlobalMap.reallocate(ltg_capacity);
       } else {
          gpuStream_t stream = gpu_getStream();
          localToGlobalMap.clear();

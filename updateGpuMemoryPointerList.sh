@@ -52,12 +52,12 @@ fi
 tmpfile=$(mktemp "$target.XXXXXX")
 
 awk -v defs="$definitions" '
-   BEGIN { split(defs, arr, "\n") }
+   BEGIN { n = split(defs, arr, "\n") }
    /^[[:space:]]*#define[[:space:]]+DEFINITIONS_HERE/ {
       print;  # print the marker exactly as it appears
       first = 1
       line = "   size_t "
-      for (i in arr) {
+      for (i = 1; i <= n; i++) {  # for-in order is unspecified; keep the sorted order
          if (length(arr[i]) > 0) {
             if (!first) line = line ", "
             line = line arr[i]

@@ -76,7 +76,6 @@ namespace projects {
       Real magXPertAbsAmp;
       Real magYPertAbsAmp;
       Real magZPertAbsAmp;
-      uint seed;
       std::vector<FluctuationsSpeciesParameters> speciesParams;
       std::vector<FluctuationsSpeciesParameters*> speciesParamsRead;
 

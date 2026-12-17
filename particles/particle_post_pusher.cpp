@@ -49,7 +49,8 @@ int main(int argc, char** argv) {
    /* Parse commandline and config*/
    Readparameters parameters(argc, argv);
    ParticleParameters::addParameters();
-   parameters.parse(false);  // Parse parameters and don't require run_config
+   std::vector<std::string> unknownOptions, filenames;
+   parameters.parse(unknownOptions, filenames, true);  // run_config is optional; tolerate unknown options as before
    if(!ParticleParameters::getParameters()) {
       std::cerr << "Parsing parameters failed, aborting." << std::endl;
       std::cerr << "Did you add a --run_config=file.cfg parameter?" << std::endl;

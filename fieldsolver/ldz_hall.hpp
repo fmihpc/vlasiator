@@ -21,6 +21,9 @@
 #define LDZ_HALL_HPP
 
 #include "../definitions.h"
+#include "../common.h"
+
+class SysBoundary;
 
 void calculateHallTermSimple(fsgrids::perbspan perb,
                              fsgrids::perbspan perbdt2,

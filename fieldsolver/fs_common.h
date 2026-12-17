@@ -25,23 +25,15 @@
 #define FS_COMMON_H
 
 #include <cstdlib>
-#include <iostream>
 #include <cmath>
-#include <vector>
 #include <map>
-#include <list>
-#include <set>
 #include <stdint.h>
 
 #include <fsgrid.hpp>
-#include <phiprof.hpp>
 
 #include "../definitions.h"
 #include "../common.h"
-#include "../parameters.h"
-#include "../projects/project.h"
 #include "../sysboundary/sysboundary.h"
-#include "../sysboundary/sysboundarycondition.h"
 
 // Constants: not needed as such, but if field solver is implemented on GPUs
 // these force CPU to use float accuracy, which in turn helps to compare

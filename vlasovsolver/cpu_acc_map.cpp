@@ -23,7 +23,7 @@
 
 #include <cmath>
 #include <algorithm>
-#include <utility>
+#include <sstream>
 
 #include "vec.h"
 #include "../object_wrapper.h"
@@ -33,6 +33,7 @@
 #include "cpu_1d_ppm.hpp"
 #include "cpu_1d_plm.hpp"
 #include "cpu_acc_map.hpp"
+#include "../parameters.h"
 
 using namespace std;
 using namespace spatial_cell;

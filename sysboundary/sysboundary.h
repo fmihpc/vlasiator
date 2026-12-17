@@ -26,12 +26,9 @@
 #include <map>
 #include <list>
 #include <vector>
-#include <mpi.h>
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
 #include "../definitions.h"
-#include "../parameters.h"
-#include "../readparameters.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 
 #include "sysboundarycondition.h"
@@ -89,9 +86,7 @@ class SysBoundary {
    bool isAnyDynamic() const;
    bool isPeriodic(uint direction) const;
    void updateSysBoundariesAfterLoadBalance(dccrg::Dccrg<spatial_cell::SpatialCell, dccrg::Cartesian_Geometry> &mpiGrid);
-   void clear() { // Clears all conts of SBC (destructing template cells for GPU branch)
-      sysBoundaries.clear();
-   }
+   void clear(); /*!< Delete all boundary conditions. GPU builds call this before releasing the device, since the template cells hold device memory. */
    private:
       /*! Private copy-constructor to prevent copying the class. */
       SysBoundary(const SysBoundary& bc);

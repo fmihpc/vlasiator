@@ -27,7 +27,6 @@
 
 #include "datareductionoperator.h"
 #include "../object_wrapper.h"
-#include "../vlasovsolver/arch_moments.h"
 
 namespace DRO {
    

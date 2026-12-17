@@ -22,7 +22,6 @@
  */
 
 #include <cstdlib>
-#include <iostream>
 #include <cmath>
 
 #include "../../common.h"
@@ -36,7 +35,11 @@ using namespace std;
 
 namespace projects {
    Alfven::Alfven(): Project() { }
-   Alfven::~Alfven() { }
+   Alfven::~Alfven() {
+      for (AlfvenSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    bool Alfven::initialize(void) {
       bool success = Project::initialize();

@@ -22,6 +22,7 @@
  */
 
 #include <cstdlib>
+#include <cstring>
 #include <mpi.h>
 #include <iostream>
 #include <limits>
@@ -29,6 +30,8 @@
 #include <array>
 #include "datareductionoperator.h"
 #include "../object_wrapper.h"
+#include "../fieldsolver/fs_common.h"
+#include "../parameters.h"
 
 
 using namespace std;
@@ -384,9 +387,7 @@ namespace DRO {
 
       assert(varBuffer.size() == (unsigned int)numFloats);
 
-      for(int i=0; i<numFloats; i++) {
-         buffer[i] = varBuffer[i];
-      }
+      std::memcpy(buffer, varBuffer.data(), numFloats * sizeof(Real));
 
       return true;
    }
@@ -821,7 +822,6 @@ namespace DRO {
     */
    VariableRelativeEntropy::VariableRelativeEntropy(cuint _popID): DataReductionOperator(),popID(_popID) {
       popName = getObjectWrapper().particleSpecies[popID].name;
-      speciesMass = getObjectWrapper().particleSpecies[popID].mass;
    }
    VariableRelativeEntropy::~VariableRelativeEntropy() { }
 
@@ -913,10 +913,11 @@ namespace DRO {
    }
 
    bool VariableRelativeEntropy::setSpatialCell(const SpatialCell* cell) {
-      density   = cell-> parameters[CellParams::RHOM] / speciesMass;
-      averageVX = cell-> parameters[CellParams::VX];
-      averageVY = cell-> parameters[CellParams::VY];
-      averageVZ = cell-> parameters[CellParams::VZ];
+      // moments of this population's f, as in VariableNonMaxwellianity
+      density   = cell->get_population(popID).RHO_V;
+      averageVX = cell->get_population(popID).V_V[0];
+      averageVY = cell->get_population(popID).V_V[1];
+      averageVZ = cell->get_population(popID).V_V[2];
       for(int i = 0; i < 3; i++) {
          Temperature[i] = 0.0;
       }
@@ -934,7 +935,6 @@ namespace DRO {
     */
    VariableNonMaxwellianess::VariableNonMaxwellianess(cuint _popID): DataReductionOperator(),popID(_popID) {
       popName = getObjectWrapper().particleSpecies[popID].name;
-      speciesMass = getObjectWrapper().particleSpecies[popID].mass;
    }
    VariableNonMaxwellianess::~VariableNonMaxwellianess() { }
 
@@ -1027,10 +1027,11 @@ namespace DRO {
    }
 
    bool VariableNonMaxwellianess::setSpatialCell(const SpatialCell* cell) {
-      density   = cell-> parameters[CellParams::RHOM] / speciesMass;
-      averageVX = cell-> parameters[CellParams::VX];
-      averageVY = cell-> parameters[CellParams::VY];
-      averageVZ = cell-> parameters[CellParams::VZ];
+      // moments of this population's f, as in VariableNonMaxwellianity
+      density   = cell->get_population(popID).RHO_V;
+      averageVX = cell->get_population(popID).V_V[0];
+      averageVY = cell->get_population(popID).V_V[1];
+      averageVZ = cell->get_population(popID).V_V[2];
       for(int i = 0; i < 3; i++) {
          Temperature[i] = 0.0;
       }
@@ -2302,7 +2303,7 @@ namespace DRO {
       b_par[2] = BZ / norm_par;
 
       // perpendicular unit vector 1 (bulk velocity perpendicular to b)
-      Real BV0 = sqrt(b_par[0] * V0[0] + b_par[1] * V0[1] + b_par[2] * V0[2]);
+      Real BV0 = b_par[0] * V0[0] + b_par[1] * V0[1] + b_par[2] * V0[2];
       b_perp1[0] = V0[0] - BV0 * b_par[0];
       b_perp1[1] = V0[1] - BV0 * b_par[1];
       b_perp1[2] = V0[2] - BV0 * b_par[2];

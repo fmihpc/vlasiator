@@ -20,7 +20,8 @@
 #ifndef LDZ_VOLUME
 #define LDZ_VOLUME
 
-#include "fs_common.h"
+#include "../common.h"
+#include "../definitions.h"
 //#include "../spatial_cells/spatial_cell_wrapper.hpp"
 
 /*! \brief Top-level field averaging function.

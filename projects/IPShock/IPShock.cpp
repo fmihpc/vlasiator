@@ -28,7 +28,6 @@ Previous development version name was UtuShock
 
 #include <cstdlib>
 #include <iostream>
-#include <iomanip>
 #include <cmath>
 
 #include <vector>
@@ -45,7 +44,11 @@ using namespace spatial_cell;
 
 namespace projects {
    IPShock::IPShock(): TriAxisSearch() { }
-   IPShock::~IPShock() { }
+   IPShock::~IPShock() {
+      for (IPShockSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
   
    bool IPShock::initialize() {
       return Project::initialize();

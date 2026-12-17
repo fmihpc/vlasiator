@@ -25,7 +25,10 @@
    #include <omp.h>
 #endif
 
+#include <fsgrid.hpp>
+#include <phiprof.hpp>
 #include "ldz_magnetic_field.hpp"
+#include "../sysboundary/sysboundary.h"
 
 void propagateMagneticField(fsgrids::perbspan perb,
                             fsgrids::perbspan perbdt2,

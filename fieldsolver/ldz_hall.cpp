@@ -23,6 +23,7 @@
 
 #include "fs_common.h"
 #include "ldz_hall.hpp"
+#include "../parameters.h"
 #include <limits>
 
 #ifdef DEBUG_VLASIATOR

@@ -25,7 +25,6 @@
 #define PROJECT_H
 
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
-#include "fsgrid.hpp"
 #include <dccrg.hpp>
 #include <dccrg_cartesian_geometry.hpp>
 #include <random>

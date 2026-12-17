@@ -33,21 +33,24 @@ namespace projects {
 
 #include <vector>
 
-#include "definitions.h"
-#ifndef USE_GPU
-#include "object_factory.h"
-#endif
-
 #include "particle_species.h"
 #include "projects/project.h"
 #include "sysboundary/sysboundary.h"
 
 struct ObjectWrapper {
    ObjectWrapper() { }
+   /** Runs after main(). Readparameters keeps references into the read-in
+    *  species until then, so they cannot be freed any earlier. */
+   ~ObjectWrapper() {
+      for (species::Species* species : particleSpeciesRead) {
+         delete species;
+      }
+      delete project; // projects hold no MPI or device resources
+   }
 
    std::vector<species::Species> particleSpecies;           /**< Parameters for all particle species.*/
    std::vector<species::Species*> particleSpeciesRead;           /**< Parameters for all particle species.*/
-   projects::Project*                    project;           /**< Simulated project.*/
+   projects::Project*                    project = nullptr; /**< Simulated project, owned by the wrapper.*/
    SysBoundary sysBoundaryContainer;                        /**< Container for sysboundaries.*/
 
    bool addParameters();                                    /**< Add config file parameters for objects held in this wrapper */

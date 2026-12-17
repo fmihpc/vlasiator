@@ -30,7 +30,10 @@
 
 #include <cstdlib>
 #include <array>
+#include <string>
 #include <vector>
+
+#include <vlsv_reader.h>
 
 #include "definitions.h"
 

@@ -29,8 +29,8 @@
 
 #include <vector>
 #include <array>
+#include <string>
 #include "definitions.h"
-#include <iostream>
 
 #include "arch/arch_device_api.h"
 #ifdef USE_GPU

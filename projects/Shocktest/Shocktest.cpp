@@ -25,15 +25,12 @@
 #include <iostream>
 #include <cmath>
 #include "../../backgroundfield/backgroundfield.h"
-#include "../../backgroundfield/constantfield.hpp"
 #include "../../object_wrapper.h"
 
 #include "Shocktest.h"
 #include "../../common.h"
 #include "../project.h"
-#include "../../parameters.h"
 #include "../../readparameters.h"
-#include "../../vlasovsolver/vlasovmover.h"
 
 using namespace std;
 using namespace spatial_cell;

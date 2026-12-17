@@ -52,7 +52,11 @@ static DensityModel densityModel;
 
 namespace projects {
    Flowthrough::Flowthrough(): TriAxisSearch() { }
-   Flowthrough::~Flowthrough() { }
+   Flowthrough::~Flowthrough() {
+      for (FlowthroughSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    bool Flowthrough::initialize(void) {
       return Project::initialize();

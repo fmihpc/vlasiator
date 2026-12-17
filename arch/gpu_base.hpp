@@ -32,6 +32,7 @@
 #include <stdio.h>
 #include <dlfcn.h>
 #include <mutex>
+#include <algorithm>
 #include "include/splitvector/splitvec.h"
 #include "include/hashinator/hashinator.h"
 #include "../definitions.h"
@@ -250,6 +251,7 @@ struct GPUMemoryManager {
    std::vector<size_t> sessionPointerOffset;
    std::vector<uint> sessionPointerDevice;
    std::vector<size_t> sessionAllocationSizes;
+   std::vector<size_t> freedPointerIndices; // released by freePointer, handed out again by createPointer
    std::mutex memoryMutex;
    bool sessionOn = false;
    size_t dev_sessionSize = 0;
@@ -294,6 +296,12 @@ struct GPUMemoryManager {
       }
 
       std::lock_guard<std::mutex> lock(memoryMutex);
+
+      if (!freedPointerIndices.empty()) {
+         pointerIndex = freedPointerIndices.back();
+         freedPointerIndices.pop_back();
+         return true;
+      }
 
       // Leave first pointer empty
       if (maxPointerIndex == 0) {
@@ -680,17 +688,29 @@ struct GPUMemoryManager {
          return false;
       }
 
+      std::lock_guard<std::mutex> lock(memoryMutex);
+
       if (pointerIndex > maxPointerIndex) {
          //Assumes it was freed already, could also be invalid pointer
          return false;
       }
 
-      std::lock_guard<std::mutex> lock(memoryMutex);
+      // A stale copy of an index that was already released must not put the
+      // slot on the free list twice, or two later createPointer() calls would
+      // share it.
+      if (std::find(freedPointerIndices.begin(), freedPointerIndices.end(), pointerIndex) != freedPointerIndices.end()) {
+         std::cerr << "Error: Pointer " << pointerIndex << " freed twice in 'gpuMemoryManager.freePointer'.\n";
+         pointerIndex = 0;
+         return false;
+      }
 
       CHK_ERR( gpuFree(gpuMemoryPointers[pointerIndex]) );
       allocationSizes[pointerIndex] = (size_t)(0);
       pointerDevice[pointerIndex] = NO_POINTER_DEVICE;
       gpuMemoryPointers[pointerIndex] = nullptr;
+      freedPointerIndices.push_back(pointerIndex);
+      // The slot may be handed to someone else now
+      pointerIndex = 0;
 
       return true;
    }
@@ -785,6 +805,7 @@ struct GPUMemoryManager {
       gpuMemoryPointers.clear();
       allocationSizes.clear();
       pointerDevice.clear();
+      freedPointerIndices.clear();
       sessionPointerOffset.clear();
       sessionOn = false;
       dev_sessionSize = 0;
@@ -805,6 +826,11 @@ struct GPUMemoryManager {
    T* getPointer(const size_t& pointerIndex) const {
       if (pointerIndex == 0){
          throw std::runtime_error("Unknown pointer name at gpuMemoryManager.getPointer!\n");
+      }
+      // freeAll() empties the slot vectors, but objects destroyed after it (the
+      // cells of mpiGrid) still look up their slots: report those as unallocated.
+      if (pointerIndex >= gpuMemoryPointers.size()) {
+         return nullptr;
       }
       return static_cast<T*>(gpuMemoryPointers[pointerIndex]);
    }

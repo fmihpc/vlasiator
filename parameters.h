@@ -22,13 +22,11 @@
 
 #ifndef PARAMETERS_H
 #define PARAMETERS_H
-#include <limits>
-#include <mpi.h>
 #include <stdint.h>
 #include <string>
 #include <vector>
 #include <map>
-#include "fsgrid.hpp"
+#include <fsgrid.hpp>
 
 #include "definitions.h"
 

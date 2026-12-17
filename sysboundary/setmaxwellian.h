@@ -23,12 +23,9 @@
 #ifndef SETMAXWELLIAN_H
 #define SETMAXWELLIAN_H
 
-#include <vector>
 #include "../definitions.h"
-#include "../readparameters.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 #include "inflow.h"
-#include "sysboundarycondition.h"
 
 using namespace std;
 

@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <vector>
 #ifndef ARCH_DEVICE_API_H
 #define ARCH_DEVICE_API_H
 

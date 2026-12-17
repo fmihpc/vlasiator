@@ -1,6 +1,11 @@
 #ifndef ARCH_DEVICE_HOST_H
 #define ARCH_DEVICE_HOST_H
 
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
+#include <type_traits>
+
 /* Define architecture-specific macros */
 #define ARCH_LOOP_LAMBDA [=]
 #define ARCH_INNER_BODY2(i, j, aggregate) return [=](auto i, auto j, auto *aggregate)

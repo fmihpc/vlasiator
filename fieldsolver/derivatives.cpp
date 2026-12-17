@@ -26,6 +26,7 @@
 #include "fs_common.h"
 #include "derivatives.hpp"
 #include "fs_limiters.h"
+#include "../parameters.h"
 #include <Eigen/Geometry>
 
 template <typename T, size_t N> struct DerivativesData {

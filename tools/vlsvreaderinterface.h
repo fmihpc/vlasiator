@@ -22,7 +22,6 @@
 #ifndef VLSVREADER_INTERFACE_H
 #define VLSVREADER_INTERFACE_H
 
-#include <map>
 #include <vector>
 #include <unordered_map>
 #include <array>

@@ -11,7 +11,6 @@ This program is free software; you can redistribute it and/or
 modify it as you wish. You can make money with it or scam people.
 */
 #include <cstring>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <string_view>

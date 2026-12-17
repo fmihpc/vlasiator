@@ -25,7 +25,6 @@
 #include <Eigen/Geometry>
 #include <Eigen/Core>
 
-#include "../common.h"
 #include "../spatial_cells/spatial_cell_wrapper.hpp"
 
 Eigen::Transform<Real,3,Eigen::Affine> compute_acceleration_transformation(

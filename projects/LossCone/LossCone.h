@@ -75,7 +75,6 @@ namespace projects {
       Real magXPertAbsAmp;
       Real magYPertAbsAmp;
       Real magZPertAbsAmp;
-      uint seed;
       std::vector<LossConeSpeciesParameters> speciesParams;
       std::vector<LossConeSpeciesParameters*> speciesParamsRead;
 

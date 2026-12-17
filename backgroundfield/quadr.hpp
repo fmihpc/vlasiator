@@ -22,7 +22,6 @@
 #ifndef QUADR_HPP
 #define QUADR_HPP
 
-#include <iostream>
 #include "functions.hpp"
 using namespace std;
 

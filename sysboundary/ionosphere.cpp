@@ -30,17 +30,15 @@
 #include <cstdlib>
 #include <iostream>
 #include <filesystem>
-#include <iomanip>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 
 #include "ionosphere.h"
 #include "../projects/project.h"
 #include "../projects/Magnetosphere/Magnetosphere.h"
-#include "../projects/projects_common.h"
 #include "../vlasovsolver/vlasovmover.h"
 #include "../fieldsolver/fs_common.h"
-#include "../fieldsolver/ldz_magnetic_field.hpp"
 #include "../fieldtracing/fieldtracing.h"
 #include "../common.h"
 #include "../object_wrapper.h"
@@ -49,6 +47,8 @@
 #include <unsupported/Eigen/SparseExtra>
 #include "../fieldtracing/fieldtracing.h"
 #include "ionosphere_tables.h"
+#include "../parameters.h"
+#include "../readparameters.h"
 
 #define Vec3d Eigen::Vector3d
 #define cross_product(av, bv) (av).cross(bv)
@@ -73,7 +73,6 @@ namespace SBC {
    SphericalTriGrid ionosphereGrid; /*!< Ionosphere finite element grid */
 
    std::vector<IonosphereSpeciesParameters> Ionosphere::speciesParams;
-   std::vector<IonosphereSpeciesParameters*> Ionosphere::speciesParamsRead;
 
    // Static ionosphere member variables
    Real Ionosphere::innerRadius;
@@ -1587,8 +1586,9 @@ namespace SBC {
                   degrees = max(0., degrees);
                   degrees = min(120., degrees);
 
-                  int bin = degrees * 10.;
-                  Real interpolant = bin - (degrees * 10.);
+                  // Keep bin+1 inside the table at the 120 degree clamp.
+                  int bin = std::min(static_cast<int>(degrees * 10.), static_cast<int>(std::size(chapman_euv_table)) - 2);
+                  Real interpolant = (degrees * 10.) - bin;
                   return (1. - interpolant) * chapman_euv_table[bin] + interpolant * chapman_euv_table[bin + 1];
                };
 
@@ -1598,7 +1598,6 @@ namespace SBC {
                Real chi = acos(coschi);
                Real qprime = altcos(chi);
 
-               const Real F10_7 = 100;
                Real sigmaP_dayside = c1p * pow(F10_7, c2p) * pow(qprime, c3p);
                Real sigmaH_dayside = c1h * pow(F10_7, c2h) * pow(qprime, c3h);
 
@@ -1619,7 +1618,7 @@ namespace SBC {
                // clang-format on
 
                Eigen::Vector3d b(nodes[n].x.data());
-               b.normalized();
+               b.normalize();
                if (nodes[n].x[2] >= 0) {
                   b *= -1;
                }
@@ -1647,7 +1646,7 @@ namespace SBC {
                // clang-format on
 
                Eigen::Vector3d b(nodes[n].x.data());
-               b.normalized();
+               b.normalize();
                if (nodes[n].x[2] >= 0) {
                   b *= -1;
                }
@@ -1827,10 +1826,7 @@ namespace SBC {
       // }
 
       // If a previous communicator existed, destroy it.
-      if (communicator != MPI_COMM_NULL) {
-         MPI_Comm_free(&communicator);
-         communicator = MPI_COMM_NULL;
-      }
+      freeIonosphereCommunicator();
 
       // Whether or not the current rank is coupling inwards from fsgrid was determined at
       // grid initialization time and does not change during runtime.
@@ -1851,6 +1847,14 @@ namespace SBC {
 
       // Make sure all tasks know which task on MPI_COMM_WORLD does the writing
       MPI_Allreduce(&writingRankInput, &writingRank, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+   }
+
+   // ionosphereGrid is a global, so its destructor would only run after MPI_Finalize.
+   void SphericalTriGrid::freeIonosphereCommunicator() {
+      if (communicator != MPI_COMM_NULL) {
+         MPI_Comm_free(&communicator);
+         communicator = MPI_COMM_NULL;
+      }
    }
 
    // Calculate upmapped potential at the given coordinates,
@@ -3033,7 +3037,11 @@ namespace SBC {
 
    Ionosphere::Ionosphere() : SysBoundaryCondition() {}
 
-   Ionosphere::~Ionosphere() {}
+   Ionosphere::~Ionosphere() {
+      for (IonosphereSpeciesParameters* sP : speciesParamsRead) {
+         delete sP;
+      }
+   }
 
    void Ionosphere::addParameters() {
 
@@ -4009,7 +4017,7 @@ namespace SBC {
                       creal RnormX = RX / rlength;
                       creal RnormY = RY / rlength;
                       creal RnormZ = RZ / rlength;
-                      creal vdotr = (vx * RnormX + vy * RnormY * vz * RnormZ);
+                      creal vdotr = (vx * RnormX + vy * RnormY + vz * RnormZ);
 
                       // v_r = -v_r = -r <v, r> (where r is normalized)
                       // => v = v - 2*r <r,v>

@@ -51,10 +51,10 @@
 #include "ldz_volume.hpp"
 #include "fs_common.h"
 #include "derivatives.hpp"
-#include "fs_limiters.h"
 #include "mpiconversion.h"
 #include "../fieldtracing/fieldtracing.h"
 #include "../logger.h"
+#include "../parameters.h"
 extern Logger logFile;
 
 /*! \brief Top-level field propagation function.
