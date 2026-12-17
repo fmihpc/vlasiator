@@ -1448,10 +1448,11 @@ int simulate(int argn,char* args[]) {
    mainTimer.stop();
 
    #ifdef USE_GPU
-   // Deallocate buffers, clear device
+   // Delete the boundary conditions (their template cells hold device memory)
+   // while the device is still set up, then deallocate buffers and clear device
+   getObjectWrapper().sysBoundaryContainer.clear();
    vmesh::deallocateMeshWrapper();
    gpu_clear_device();
-   getObjectWrapper().sysBoundaryContainer.clear();
    #endif
 
    phiprof::print(MPI_COMM_WORLD,"phiprof");

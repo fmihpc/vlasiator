@@ -64,11 +64,17 @@ SysBoundary::SysBoundary() : anyDynamic(false) {}
  * and if after the destruction SysBoundary::nSysBoundaries equals zero all stored SysBoundaries are deleted.
  */
 SysBoundary::~SysBoundary() {
+   clear();
+}
+
+void SysBoundary::clear() {
    // Call delete for each SysBoundaryCondition:
    for (list<SBC::SysBoundaryCondition*>::iterator it = sysBoundaries.begin(); it != sysBoundaries.end(); it++) {
       delete *it;
       *it = NULL;
    }
+   sysBoundaries.clear();
+   indexToSysBoundary.clear();
 }
 
 /*!\brief Add its own and all existing SysBoundaryConditions' parameters.
