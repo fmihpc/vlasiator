@@ -32,6 +32,7 @@
 #include <stdio.h>
 #include <dlfcn.h>
 #include <mutex>
+#include <algorithm>
 #include "include/splitvector/splitvec.h"
 #include "include/hashinator/hashinator.h"
 #include "../definitions.h"
@@ -687,12 +688,21 @@ struct GPUMemoryManager {
          return false;
       }
 
+      std::lock_guard<std::mutex> lock(memoryMutex);
+
       if (pointerIndex > maxPointerIndex) {
          //Assumes it was freed already, could also be invalid pointer
          return false;
       }
 
-      std::lock_guard<std::mutex> lock(memoryMutex);
+      // A stale copy of an index that was already released must not put the
+      // slot on the free list twice, or two later createPointer() calls would
+      // share it.
+      if (std::find(freedPointerIndices.begin(), freedPointerIndices.end(), pointerIndex) != freedPointerIndices.end()) {
+         std::cerr << "Error: Pointer " << pointerIndex << " freed twice in 'gpuMemoryManager.freePointer'.\n";
+         pointerIndex = 0;
+         return false;
+      }
 
       CHK_ERR( gpuFree(gpuMemoryPointers[pointerIndex]) );
       allocationSizes[pointerIndex] = (size_t)(0);
