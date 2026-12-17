@@ -817,6 +817,11 @@ struct GPUMemoryManager {
       if (pointerIndex == 0){
          throw std::runtime_error("Unknown pointer name at gpuMemoryManager.getPointer!\n");
       }
+      // freeAll() empties the slot vectors, but objects destroyed after it (the
+      // cells of mpiGrid) still look up their slots: report those as unallocated.
+      if (pointerIndex >= gpuMemoryPointers.size()) {
+         return nullptr;
+      }
       return static_cast<T*>(gpuMemoryPointers[pointerIndex]);
    }
 
