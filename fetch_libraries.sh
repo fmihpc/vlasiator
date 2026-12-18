@@ -36,8 +36,11 @@ mkdir -p library-build
 cd library-build
 
 # modifiedd LLVM runtime (from BSC)
-if [[ "z$DLB_HOME" != "z" ]]; then
-   git clone --branch=vseitz/fa/ompx_set_process_mark https://gitlab.pm.bsc.es/dlb/dlb.git
+if [[ "z$DLB_HOME" == "z" ]]; then
+   git clone --depth=1 https://gitlab.pm.bsc.es/dlb/dlb.git
+   cd dlb
+   git_use_commit "vseitz/fa/ompx_set_process_mask"
+   cd ..
    #git clone https://gitlab.pm.bsc.es/vseitz/cce_libomp_shim.git
 fi
 

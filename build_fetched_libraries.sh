@@ -38,7 +38,7 @@ if [[ -n $SLURM_CPUS_PER_TASK ]]; then
 fi
 
 # Building DLB
-if [[ "z$DLB_HOME" != "z" ]]; then
+if [[ "z$DLB_HOME" == "z" ]]; then
    export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
    export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
    cd dlb
@@ -49,6 +49,7 @@ if [[ "z$DLB_HOME" != "z" ]]; then
    CC=gcc ../configure --with-mpi --prefix=$DLB_HOME
    make -j 16
    make install
+	cd ../..
 fi
 
 # Build phiprof
