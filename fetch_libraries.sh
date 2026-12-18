@@ -35,6 +35,12 @@ bash "$(dirname "$0")/fetch_submodules.sh"
 mkdir -p library-build
 cd library-build
 
+# modifiedd LLVM runtime (from BSC)
+if [[ "z$DLB_HOME" != "z" ]]; then
+   git clone --branch=vseitz/fa/ompx_set_process_mark https://gitlab.pm.bsc.es/dlb/dlb.git
+   #git clone https://gitlab.pm.bsc.es/vseitz/cce_libomp_shim.git
+fi
+
 # Phiprof
 echo "################# Fetching phiprof ######################"
 
