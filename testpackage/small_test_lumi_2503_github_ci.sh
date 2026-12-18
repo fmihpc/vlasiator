@@ -47,7 +47,7 @@ export OMP_NUM_THREADS=$t
 
 # Setup DLB & Free Agent
 export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
-export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
+export DLB_HOME=$SLURM_SUBMIT_DIR/../libraries-lumi_2503
 # Load env.sh first otherwise FA_DIR and DLB_HOME is not set
 export LD_LIBRARY_PATH=$FA_DIR/runtime/lib:$DLB_HOME/lib:$LD_LIBRARY_PATH
 
