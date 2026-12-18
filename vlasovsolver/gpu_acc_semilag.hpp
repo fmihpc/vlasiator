@@ -31,6 +31,7 @@ void gpu_accelerate_cells(
    dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
    const std::vector<CellID>& acceleratedCells,
    const uint popID,
-   const uint map_order);
+   //const uint map_order
+   const std::vector<int>& dimOrder);
 
 #endif

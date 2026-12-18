@@ -38,13 +38,16 @@ using namespace Eigen;
  * @param spatial_cell Spatial cell to compute
  * @param popID Active population
  * @param map_order order in which to perform Cartesian shears, randomized from time step
+ * @param dimOrder order in which to perform Cartesian shears, randomized from time step
+ * 
  * @param dt Length of current time step or substep
  * @param intersections_id Phiprof identifier for timer inside parallel region
 */
 void compute_cell_intersections(
         spatial_cell::SpatialCell* spatial_cell,
         const uint popID,
-        const uint map_order,
+        //const uint map_order,
+        const std::vector<int>& dimOrder,
         const Real& dt,
         int intersections_id
    ) {
@@ -56,6 +59,74 @@ void compute_cell_intersections(
    Transform<Real,3,Affine> bwd_transform= fwd_transform.inverse();
 
    phiprof::Timer intersectionsTimer {intersections_id};
+
+
+
+   //GG17.12.26 Change case statement to instead loop over dimOrder from vlasovmover
+   for(unsigned int dimIndex = 0; dimIndex<dimOrder.size(); ++dimIndex){
+      if(dimOrder[dimIndex]==0){
+         if(dimIndex==0){
+            compute_intersections_1st(vmesh,bwd_transform, fwd_transform, 0,
+                                   pop.intersection_x,pop.intersection_x_di,
+                                   pop.intersection_x_dj,pop.intersection_x_dk);
+         }
+         else if (dimIndex==1)
+         {
+            compute_intersections_2nd(vmesh,bwd_transform, fwd_transform, 0,
+                                   pop.intersection_x,pop.intersection_x_di,
+                                   pop.intersection_x_dj,pop.intersection_x_dk);
+         }
+         else if (dimIndex==2)
+         {
+            compute_intersections_3rd(vmesh,bwd_transform, fwd_transform, 0,
+                                   pop.intersection_x,pop.intersection_x_di,
+                                   pop.intersection_x_dj,pop.intersection_x_dk);
+         }
+         
+      }
+      else if(dimOrder[dimIndex]==1){
+         if(dimIndex==0){
+            compute_intersections_1st(vmesh,bwd_transform, fwd_transform, 1,
+                                   pop.intersection_y,pop.intersection_y_di,
+                                   pop.intersection_y_dj,pop.intersection_y_dk);
+         }
+         else if (dimIndex==1)
+         {
+            compute_intersections_2nd(vmesh,bwd_transform, fwd_transform, 1,
+                                   pop.intersection_y,pop.intersection_y_di,
+                                   pop.intersection_y_dj,pop.intersection_y_dk);
+         }
+         else if (dimIndex==2)
+         {
+            compute_intersections_3rd(vmesh,bwd_transform, fwd_transform, 1,
+                                   pop.intersection_y,pop.intersection_y_di,
+                                   pop.intersection_y_dj,pop.intersection_y_dk);
+         }
+                     
+      }
+      else if(dimOrder[dimIndex]==2){
+         if(dimIndex==0){
+            compute_intersections_1st(vmesh,bwd_transform, fwd_transform, 2,
+                                   pop.intersection_z,pop.intersection_z_di,
+                                   pop.intersection_z_dj,pop.intersection_z_dk);
+         }
+         else if (dimIndex==1)
+         {
+            compute_intersections_2nd(vmesh,bwd_transform, fwd_transform, 2,
+                                   pop.intersection_z,pop.intersection_z_di,
+                                   pop.intersection_z_dj,pop.intersection_z_dk);
+         }
+         else if (dimIndex==2)
+         {
+            compute_intersections_3rd(vmesh,bwd_transform, fwd_transform, 2,
+                                   pop.intersection_z,pop.intersection_z_di,
+                                   pop.intersection_z_dj,pop.intersection_z_dk);
+         }
+      }
+   };
+
+
+   /*
    switch(map_order){
       case 0: {
          //Map order XYZ
@@ -96,7 +167,7 @@ void compute_cell_intersections(
                                    pop.intersection_y_dj,pop.intersection_y_dk);
          break;
       }
-   }
+   }*/
    intersectionsTimer.stop();
 }
 

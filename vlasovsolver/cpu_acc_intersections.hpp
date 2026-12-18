@@ -58,7 +58,8 @@ void compute_intersections_3rd(
 void compute_cell_intersections(
         spatial_cell::SpatialCell* spatial_cell,
         const uint popID,
-        const uint map_order,
+        //const uint map_order,
+        const std::vector<int>& dimOrder,
         const Real& dt,
         int intersections_id);
 

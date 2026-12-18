@@ -422,9 +422,16 @@ void calculateAcceleration(const uint popID,const uint globalMaxSubcycles,const 
 
    // set seed, initialise generator and get value. The order is the same
    // for all cells, but varies with timestep.
-   std::default_random_engine rndState;
-   rndState.seed(P::tstep);
-   uint map_order = std::uniform_int_distribution<>(0,2)(rndState);
+   
+   //GG17.12.26 make this 3! instead of 3, and preselect the same order for either gpu/cpu as they currently do this internally and possibly differently
+   //std::default_random_engine rndState;
+   //rndState.seed(P::tstep);
+   //uint map_order = std::uniform_int_distribution<>(0,2)(rndState);
+   std::knuth_b rndState(P::tstep);
+
+   uint map_order = rndState()%6; //Change this to not be default later
+   std::vector<std::vector<int>> dimOrders = {{0,1,2},{0,2,1},{1,0,2},{1,2,0},{2,0,1},{2,1,0}};
+   std::vector<int> dimOrder = dimOrders[map_order];
 
    // Calculate length of step for each cell
    #pragma omp parallel for
@@ -458,9 +465,11 @@ void calculateAcceleration(const uint popID,const uint globalMaxSubcycles,const 
 
    // Semi-Lagrangian acceleration for all cells
 #ifdef USE_GPU
-   gpu_accelerate_cells(mpiGrid,acceleratedCells,popID,map_order);
+   //gpu_accelerate_cells(mpiGrid,acceleratedCells,popID,map_order);
+   gpu_accelerate_cells(mpiGrid,acceleratedCells,popID,dimOrder);
 #else
-   cpu_accelerate_cells(mpiGrid,acceleratedCells,popID,map_order);
+   //cpu_accelerate_cells(mpiGrid,acceleratedCells,popID,map_order);
+   cpu_accelerate_cells(mpiGrid,acceleratedCells,popID,dimOrder);
 #endif
 
    /**

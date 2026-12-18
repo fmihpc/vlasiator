@@ -46,13 +46,16 @@
   @param mpiGrid DCCRG container of spatial cells
   @param acceleratedCells vector of cells for which to perform acceleration
   @param popID ID of the accelerated particle species.
-  @param map_order Order [0,2] in which vx,vy,vz mappings are performed.
+  //@param map_order Order [0,2] in which vx,vy,vz mappings are performed.
+  @param dimOrder Order in which vx,vy,vz mappings are performed. Determined by vlasovmover rng
+
 */
 
 void gpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
                           const std::vector<CellID>& acceleratedCells,
                           const uint popID,
-                          const uint map_order
+                          //const uint map_order
+                          const std::vector<int>& dimOrder
    ) {
 
    CHK_ERR( gpuDeviceSynchronize() );
@@ -73,7 +76,9 @@ void gpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& m
          const CellID cid = acceleratedCells[cellIndex];
          SpatialCell* SC = mpiGrid[cid];
          Population& pop = SC->get_population(popID);
-         compute_cell_intersections(SC, popID, map_order, pop.subcycleDt, intersections_id);
+         //GG17.12.26 need to change this def
+         //compute_cell_intersections(SC, popID, map_order, pop.subcycleDt, intersections_id);
+         compute_cell_intersections(SC, popID, dimOrder, pop.subcycleDt, intersections_id);
 
          const vmesh::VelocityMesh* vmesh = SC->get_velocity_mesh(popID);
          const uint blockCount = vmesh->size();
@@ -90,6 +95,7 @@ void gpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& m
    const uint D1 = (*vmesh::getMeshWrapper()->velocityMeshes)[popID].gridLength[1];
    const uint D2 = (*vmesh::getMeshWrapper()->velocityMeshes)[popID].gridLength[2];
 
+   /*GG17.12.26 Don't need this if vlasovmover picks for us. This is the last time map_order does anything here
    std::vector<int> dimOrder(3);
    switch(map_order) {
       case 0: { //Map order XYZ
@@ -107,7 +113,7 @@ void gpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& m
       default:
          std::cerr<<"ERROR! Incorrect map_order "<<map_order<<"!"<<std::endl;
          abort();
-   }
+   }*/
 
    /**
       Loop over three velocity dimensions, based on map_order,

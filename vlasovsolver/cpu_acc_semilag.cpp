@@ -41,12 +41,15 @@
  * @param acceleratedCells vector of cells for which to perform acceleration
  * @param popID ID of the accelerated particle species.
  * @param map_order Order in which vx,vy,vz mappings are performed.
+ * @param dimOrder Order in which vx,vy,vz mappings are performed.
+ * 
 */
 
 void cpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpiGrid,
                           const std::vector<CellID>& acceleratedCells,
                           const uint popID,
-                          const uint map_order
+                          //const uint map_order
+                          const std::vector<int>& dimOrder
    ) {
    int timerId {phiprof::initializeTimer("cell-semilag-acc")};
    int intersections_id {phiprof::initializeTimer("cell-compute-intersections")};
@@ -59,7 +62,9 @@ void cpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& m
          const CellID cellID = acceleratedCells[c];
          SpatialCell* SC = mpiGrid[cellID];
          Population& pop = SC->get_population(popID);
-         compute_cell_intersections(SC, popID, map_order, pop.subcycleDt, intersections_id);
+         //compute_cell_intersections(SC, popID, map_order, pop.subcycleDt, intersections_id);
+         compute_cell_intersections(SC, popID, dimOrder, pop.subcycleDt, intersections_id);
+
       }
       #pragma omp barrier
       // Semi-Lagrangian acceleration for all cells active in this subcycle,
@@ -70,7 +75,9 @@ void cpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& m
          SpatialCell* SC = mpiGrid[cellID];
 
          phiprof::Timer semilagAccTimer {timerId};
-         cpu_accelerate_cell(SC,popID,map_order);
+         //cpu_accelerate_cell(SC,popID,map_order);
+         cpu_accelerate_cell(SC,popID,dimOrder);
+
          semilagAccTimer.stop();
       }
    }
@@ -88,14 +95,36 @@ void cpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& m
  * @param spatial_cell Spatial cell containing the accelerated population.
  * @param popID ID of the accelerated particle species.
  * @param map_order Order in which vx,vy,vz mappings are performed.
+ * @param dimOrder Order in which vx,vy,vz mappings are performed.
+ * 
 */
 
 void cpu_accelerate_cell(SpatialCell* spatial_cell,
                          const uint popID,
-                         const uint map_order
+                         //const uint map_order
+                         const std::vector<int>& dimOrder
    ) {
 
    Population& pop = spatial_cell->get_population(popID);
+
+   //GG17.12.26 Change case statement to instead loop over dimOrder from vlasovmover
+   for(unsigned int dimIndex = 0; dimIndex<dimOrder.size(); ++dimIndex){
+      if(dimOrder[dimIndex]==0){
+         map_1d(spatial_cell, popID, pop.intersection_x,
+                pop.intersection_x_di,pop.intersection_x_dj,pop.intersection_x_dk,0); // map along x
+      }
+      else if(dimOrder[dimIndex]==1){
+         map_1d(spatial_cell, popID, pop.intersection_y,
+                pop.intersection_y_di,pop.intersection_y_dj,pop.intersection_y_dk,1); // map along y
+      }
+      else if(dimOrder[dimIndex]==2){
+         map_1d(spatial_cell, popID, pop.intersection_z,
+                pop.intersection_z_di,pop.intersection_z_dj,pop.intersection_z_dk,2); // map along z
+      }
+   }
+
+
+   /*
    switch(map_order){
       case 0: {
          //Map order XYZ
@@ -127,5 +156,5 @@ void cpu_accelerate_cell(SpatialCell* spatial_cell,
                 pop.intersection_y_di,pop.intersection_y_dj,pop.intersection_y_dk,1); // map along y
          break;
       }
-   }
+   }*/
 }
