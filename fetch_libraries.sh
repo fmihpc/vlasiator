@@ -21,6 +21,7 @@ TRILINOS_BRANCH="zoltanLBSafeAllreduce-issue15235"
 
 ZFP_COMMIT="f2046180a8fea296646236d7d612d89b52841d46"
 TUCKER_OCTREE_COMMIT="3bc42470a5b486d947005bebf03d8846a4af9aa4"
+DLB_COMMIT="8b61382695005771aee8f7e37c59c80fe2f49624"
 
 git_use_commit() {
    if [[ z$1 != "z" ]]; then
@@ -39,7 +40,7 @@ cd library-build
 if [[ "z$DLB_HOME" == "z" ]]; then
    git clone --depth=1 https://gitlab.pm.bsc.es/dlb/dlb.git
    cd dlb
-   git_use_commit "vseitz/fa/ompx_set_process_mask"
+   git_use_commit $DLB_COMMIT
    cd ..
    #git clone https://gitlab.pm.bsc.es/vseitz/cce_libomp_shim.git
 fi
