@@ -65,19 +65,63 @@ void compute_cell_intersections(
    //GG17.12.26 Change case statement to instead loop over dimOrder from vlasovmover
    for(unsigned int dimIndex = 0; dimIndex<dimOrder.size(); ++dimIndex){
       if(dimOrder[dimIndex]==0){
-         compute_intersections_1st(vmesh,bwd_transform, fwd_transform, 0,
+         if(dimIndex==0){
+            compute_intersections_1st(vmesh,bwd_transform, fwd_transform, 0,
                                    pop.intersection_x,pop.intersection_x_di,
                                    pop.intersection_x_dj,pop.intersection_x_dk);
+         }
+         else if (dimIndex==1)
+         {
+            compute_intersections_2nd(vmesh,bwd_transform, fwd_transform, 0,
+                                   pop.intersection_x,pop.intersection_x_di,
+                                   pop.intersection_x_dj,pop.intersection_x_dk);
+         }
+         else if (dimIndex==2)
+         {
+            compute_intersections_3rd(vmesh,bwd_transform, fwd_transform, 0,
+                                   pop.intersection_x,pop.intersection_x_di,
+                                   pop.intersection_x_dj,pop.intersection_x_dk);
+         }
+         
       }
-      if(dimOrder[dimIndex]==1){
-         compute_intersections_2nd(vmesh,bwd_transform, fwd_transform, 1,
+      else if(dimOrder[dimIndex]==1){
+         if(dimIndex==0){
+            compute_intersections_1st(vmesh,bwd_transform, fwd_transform, 1,
                                    pop.intersection_y,pop.intersection_y_di,
                                    pop.intersection_y_dj,pop.intersection_y_dk);
+         }
+         else if (dimIndex==1)
+         {
+            compute_intersections_2nd(vmesh,bwd_transform, fwd_transform, 1,
+                                   pop.intersection_y,pop.intersection_y_di,
+                                   pop.intersection_y_dj,pop.intersection_y_dk);
+         }
+         else if (dimIndex==2)
+         {
+            compute_intersections_3rd(vmesh,bwd_transform, fwd_transform, 1,
+                                   pop.intersection_y,pop.intersection_y_di,
+                                   pop.intersection_y_dj,pop.intersection_y_dk);
+         }
+                     
       }
-      if(dimOrder[dimIndex]==1){
-         compute_intersections_3rd(vmesh,bwd_transform, fwd_transform, 2,
+      else if(dimOrder[dimIndex]==2){
+         if(dimIndex==0){
+            compute_intersections_1st(vmesh,bwd_transform, fwd_transform, 2,
                                    pop.intersection_z,pop.intersection_z_di,
                                    pop.intersection_z_dj,pop.intersection_z_dk);
+         }
+         else if (dimIndex==1)
+         {
+            compute_intersections_2nd(vmesh,bwd_transform, fwd_transform, 2,
+                                   pop.intersection_z,pop.intersection_z_di,
+                                   pop.intersection_z_dj,pop.intersection_z_dk);
+         }
+         else if (dimIndex==2)
+         {
+            compute_intersections_3rd(vmesh,bwd_transform, fwd_transform, 2,
+                                   pop.intersection_z,pop.intersection_z_di,
+                                   pop.intersection_z_dj,pop.intersection_z_dk);
+         }
       }
    };
 

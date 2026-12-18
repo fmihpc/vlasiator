@@ -113,11 +113,11 @@ void cpu_accelerate_cell(SpatialCell* spatial_cell,
          map_1d(spatial_cell, popID, pop.intersection_x,
                 pop.intersection_x_di,pop.intersection_x_dj,pop.intersection_x_dk,0); // map along x
       }
-      if(dimOrder[dimIndex]==1){
+      else if(dimOrder[dimIndex]==1){
          map_1d(spatial_cell, popID, pop.intersection_y,
                 pop.intersection_y_di,pop.intersection_y_dj,pop.intersection_y_dk,1); // map along y
       }
-      if(dimOrder[dimIndex]==2){
+      else if(dimOrder[dimIndex]==2){
          map_1d(spatial_cell, popID, pop.intersection_z,
                 pop.intersection_z_di,pop.intersection_z_dj,pop.intersection_z_dk,2); // map along z
       }

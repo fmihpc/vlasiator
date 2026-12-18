@@ -77,7 +77,8 @@ void gpu_accelerate_cells(dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& m
          SpatialCell* SC = mpiGrid[cid];
          Population& pop = SC->get_population(popID);
          //GG17.12.26 need to change this def
-         compute_cell_intersections(SC, popID, map_order, pop.subcycleDt, intersections_id);
+         //compute_cell_intersections(SC, popID, map_order, pop.subcycleDt, intersections_id);
+         compute_cell_intersections(SC, popID, dimOrder, pop.subcycleDt, intersections_id);
 
          const vmesh::VelocityMesh* vmesh = SC->get_velocity_mesh(popID);
          const uint blockCount = vmesh->size();
