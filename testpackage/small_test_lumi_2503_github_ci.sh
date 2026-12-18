@@ -73,7 +73,7 @@ export DLB_ARGS="--lewi --ompt --ompt-thread-manager=free-agents-rt --lewi-affin
 
 #command for running stuff
 #run_command="mpirun -n $tasks -N $nodes "
-run_command="srun --cpus-per-task=16 --cpu-bind=cores env LD_PRELOAD=$LD_PRELOAD:$FA_PRELOAD "
+run_command="srun --cpus-per-task=$OMP_NUM_THREADS --cpu-bind=cores env LD_PRELOAD=$LD_PRELOAD:$FA_PRELOAD "
 small_run_command="srun -n 1 "
 run_command_tools="srun -n 1"
 
