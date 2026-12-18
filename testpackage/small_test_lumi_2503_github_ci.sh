@@ -47,13 +47,38 @@ export OMP_NUM_THREADS=$t
 
 #command for running stuff
 #run_command="mpirun -n $tasks -N $nodes "
-run_command="srun "
+run_command="srun --cpus-per-task=16 --cpu-bind=cores env LD_PRELOAD=$FA_PRELOAD "
 small_run_command="srun -n 1 "
 run_command_tools="srun -n 1"
 
 umask 007
 # Launch the OpenMP job to the allocated compute node
 echo "Running $exec on $tasks mpi tasks, with $t threads per task on $nodes nodes ($ht threads per physical core)"
+
+export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
+export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
+# Load env.sh first otherwise FA_DIR and DLB_HOME is not set
+export LD_LIBRARY_PATH=$FA_DIR/runtime/lib:$DLB_HOME/lib:$LD_LIBRARY_PATH
+
+# Pass to the application in the srun !the order matters!
+export FA_PRELOAD=$DLB_HOME/lib/libdlb_mpi.so:$FA_DIR/runtime/lib/libcce_libomp_shim.so:$FA_DIR/runtime/lib/libomp.so
+
+export OMP_PLACES=cores
+export OMP_PROC_BIND=close
+
+# Free agents
+export OMP_THREAD_LIMIT=64                  # one socket in lumi-c
+export OMP_THREADS_RESERVE="structured(4)"  # Put here the same numbera as as OMP_NUM_THREADS
+export KMP_FREE_AGENT_ALL_TASKS=1
+export KMP_AFFINITY=machine-cgroup # or maybe machine, depends a bit
+
+# Vlasiator
+export VLASIATOR_NUM_TASKS=224 # provided a good granularit in MN5
+export VLASIATOR_DLB_BARRIER=1
+
+# DLB flags
+export DLB_ARGS="--lewi --ompt --ompt-thread-manager=free-agents-rt --lewi-affinity=nearby-only --barrier --lewi-barrier --lewi-ompt=lend"
+#export OMP_WAIT_POLICY="passive"
 
 # Define test
 source test_definitions_small.sh
