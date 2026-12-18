@@ -45,16 +45,7 @@ tasks=$(echo $total_units $t  | gawk '{print $1/$2}')
 tasks_per_node=$(echo $units_per_node $t  | gawk '{print $1/$2}')
 export OMP_NUM_THREADS=$t
 
-#command for running stuff
-#run_command="mpirun -n $tasks -N $nodes "
-run_command="srun --cpus-per-task=16 --cpu-bind=cores env LD_PRELOAD=$FA_PRELOAD "
-small_run_command="srun -n 1 "
-run_command_tools="srun -n 1"
-
-umask 007
-# Launch the OpenMP job to the allocated compute node
-echo "Running $exec on $tasks mpi tasks, with $t threads per task on $nodes nodes ($ht threads per physical core)"
-
+# Setup DLB & Free Agent
 export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
 export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
 # Load env.sh first otherwise FA_DIR and DLB_HOME is not set
@@ -79,6 +70,16 @@ export VLASIATOR_DLB_BARRIER=1
 # DLB flags
 export DLB_ARGS="--lewi --ompt --ompt-thread-manager=free-agents-rt --lewi-affinity=nearby-only --barrier --lewi-barrier --lewi-ompt=lend"
 #export OMP_WAIT_POLICY="passive"
+
+#command for running stuff
+#run_command="mpirun -n $tasks -N $nodes "
+run_command="srun --cpus-per-task=16 --cpu-bind=cores env LD_PRELOAD=$LD_PRELOAD:$FA_PRELOAD "
+small_run_command="srun -n 1 "
+run_command_tools="srun -n 1"
+
+umask 007
+# Launch the OpenMP job to the allocated compute node
+echo "Running $exec on $tasks mpi tasks, with $t threads per task on $nodes nodes ($ht threads per physical core)"
 
 # Define test
 source test_definitions_small.sh
