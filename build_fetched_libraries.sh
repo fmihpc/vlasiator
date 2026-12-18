@@ -38,18 +38,20 @@ if [[ -n $SLURM_CPUS_PER_TASK ]]; then
 fi
 
 # Building DLB
-if [[ "z$DLB_HOME" == "z" ]]; then
-   export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
-   export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
-   cd dlb
-   # Run inside the DLB source directory, with env.sh loaded.
-   ./bootstrap
-   mkdir -p build
-   cd build
-   CC=gcc ../configure --with-mpi --prefix=$DLB_HOME
-   make -j 16
-   make install
-	cd ../..
+if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" ]]; then
+   if [[ "z$DLB_HOME" == "z" ]]; then
+      export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
+      export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
+      cd dlb
+      # Run inside the DLB source directory, with env.sh loaded.
+      ./bootstrap
+      mkdir -p build
+      cd build
+      CC=gcc ../configure --with-mpi --prefix=$DLB_HOME
+      make -j 16
+      make install
+      cd ../..
+   fi
 fi
 
 # Build phiprof
