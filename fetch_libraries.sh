@@ -23,10 +23,10 @@ ZFP_COMMIT="f2046180a8fea296646236d7d612d89b52841d46"
 TUCKER_OCTREE_COMMIT="3bc42470a5b486d947005bebf03d8846a4af9aa4"
 
 git_use_commit() {
-	if [[ z$1 != "z" ]]; then
-		git fetch origin "$1"
-		git checkout "$1"
-	fi
+   if [[ z$1 != "z" ]]; then
+      git fetch origin "$1"
+      git checkout "$1"
+   fi
 }
 
 # Header-only / source dependencies that used to be git submodules
