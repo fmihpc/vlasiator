@@ -37,6 +37,108 @@ if [[ -n $SLURM_CPUS_PER_TASK ]]; then
    PARALLEL=$SLURM_CPUS_PER_TASK
 fi
 
+# Building DLB
+if [[ $PLATFORM == "-hile_cpu" ]]; then
+   cd dlb
+   cat <<EOF > patch
+From fd2324fe53d33b5527329ff9fc045309ae145367 Mon Sep 17 00:00:00 2001
+From: Andrew PEDREA Young <git@pedrea.nz>
+Date: Fri, 18 Dec 2026 18:33:38 +0200
+Subject: [PATCH] Drop const because it doesn't work well with hile on lumi2603
+
+---
+ src/mpi/mpi_calls_bindings.json | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/src/mpi/mpi_calls_bindings.json b/src/mpi/mpi_calls_bindings.json
+index 45c59522..35f82201 100644
+--- a/src/mpi/mpi_calls_bindings.json
++++ b/src/mpi/mpi_calls_bindings.json
+@@ -1086,7 +1086,7 @@
+       "base_name": "MPI_Request_get_status_all",
+       "pmpi_name": "PMPI_Request_get_status_all",
+       "embiggened": false,
+-      "c_params": "int count, const MPI_Request array_of_requests[], int* flag, MPI_Status array_of_statuses[]",
++      "c_params": "int count, MPI_Request array_of_requests[], int* flag, MPI_Status array_of_statuses[]",
+       "c_args": "count, array_of_requests, flag, array_of_statuses",
+       "fc_params": "MPI_Fint *count, const MPI_Fint *array_of_requests, MPI_Fint *flag, MPI_Fint *array_of_statuses, MPI_Fint *ierror",
+       "fc_args": "count, array_of_requests, flag, array_of_statuses, ierror",
+@@ -1109,7 +1109,7 @@
+       "base_name": "MPI_Request_get_status_any",
+       "pmpi_name": "PMPI_Request_get_status_any",
+       "embiggened": false,
+-      "c_params": "int count, const MPI_Request array_of_requests[], int* index, int* flag, MPI_Status* status",
++      "c_params": "int count, MPI_Request array_of_requests[], int* index, int* flag, MPI_Status* status",
+       "c_args": "count, array_of_requests, index, flag, status",
+       "fc_params": "MPI_Fint *count, const MPI_Fint *array_of_requests, MPI_Fint *index, MPI_Fint *flag, MPI_Fint *status, MPI_Fint *ierror",
+       "fc_args": "count, array_of_requests, index, flag, status, ierror",
+@@ -1132,7 +1132,7 @@
+       "base_name": "MPI_Request_get_status_some",
+       "pmpi_name": "PMPI_Request_get_status_some",
+       "embiggened": false,
+-      "c_params": "int incount, const MPI_Request array_of_requests[], int* outcount, int array_of_indices[], MPI_Status array_of_statuses[]",
++      "c_params": "int incount, MPI_Request array_of_requests[], int* outcount, int array_of_indices[], MPI_Status array_of_statuses[]",
+       "c_args": "incount, array_of_requests, outcount, array_of_indices, array_of_statuses",
+       "fc_params": "MPI_Fint *incount, const MPI_Fint *array_of_requests, MPI_Fint *outcount, MPI_Fint *array_of_indices, MPI_Fint *array_of_statuses, MPI_Fint *ierror",
+       "fc_args": "incount, array_of_requests, outcount, array_of_indices, array_of_statuses, ierror",
+@@ -1707,7 +1707,7 @@
+       "base_name": "MPI_Status_get_error",
+       "pmpi_name": "PMPI_Status_get_error",
+       "embiggened": false,
+-      "c_params": "const MPI_Status* status, int* err",
++      "c_params": "MPI_Status* status, int* err",
+       "c_args": "status, err",
+       "fc_params": "const MPI_Fint *status, MPI_Fint *err, MPI_Fint *ierror",
+       "fc_args": "status, err, ierror",
+@@ -1730,7 +1730,7 @@
+       "base_name": "MPI_Status_get_source",
+       "pmpi_name": "PMPI_Status_get_source",
+       "embiggened": false,
+-      "c_params": "const MPI_Status* status, int* source",
++      "c_params": "MPI_Status* status, int* source",
+       "c_args": "status, source",
+       "fc_params": "const MPI_Fint *status, MPI_Fint *source, MPI_Fint *ierror",
+       "fc_args": "status, source, ierror",
+@@ -1753,7 +1753,7 @@
+       "base_name": "MPI_Status_get_tag",
+       "pmpi_name": "PMPI_Status_get_tag",
+       "embiggened": false,
+-      "c_params": "const MPI_Status* status, int* tag",
++      "c_params": "MPI_Status* status, int* tag",
+       "c_args": "status, tag",
+       "fc_params": "const MPI_Fint *status, MPI_Fint *tag, MPI_Fint *ierror",
+       "fc_args": "status, tag, ierror",
+@@ -8975,7 +8975,7 @@
+       "base_name": "MPI_Info_create_env",
+       "pmpi_name": "PMPI_Info_create_env",
+       "embiggened": false,
+-      "c_params": "int argc, char argv[], MPI_Info* info",
++      "c_params": "int argc, char* argv[], MPI_Info* info",
+       "c_args": "argc, argv, info",
+       "fc_params": "MPI_Fint *info, MPI_Fint *ierror",
+       "fc_args": "info, ierror",
+--
+2.51.0
+
+EOF
+   git am patch
+   cd ..
+fi
+if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" || $PLATFORM == "turso-amd_GNU_MPICH" ]]; then
+   if [[ "z$DLB_HOME" == "z" ]]; then
+      export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
+      export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
+      cd dlb
+      # Run inside the DLB source directory, with env.sh loaded.
+      ./bootstrap
+      mkdir -p build
+      cd build
+      CC=gcc ../configure --with-mpi --prefix=$DLB_HOME
+      make -j 16
+      make install
+      cd ../..
+   fi
+fi
 
 # Build phiprof
 #git clone https://github.com/fmihpc/phiprof/
@@ -54,7 +156,7 @@ elif [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-hile_gpu" || $PLATFORM == "-l
    make -j $PARALLEL CCC=CC CC=cc CCFLAGS="-fpic -O2 -std=c++17 -DCLOCK_ID=CLOCK_MONOTONIC -fopenmp" LDFLAGS="-fopenmp"
 elif [[ $PLATFORM == "-lumi_hipcc" ]]; then
    make -j $PARALLEL CC=hipcc CCFLAGS="-fpic -O2 -std=c++17 -DCLOCK_ID=CLOCK_MONOTONIC -fopenmp" LDFLAGS="-lstdc++ -fopenmp -lgomp -lroctx64 -lroctracer64"
-elif [[ $PLATFORM == "-roihu_cpu" || $PLATFORM == "-roihu_cpu_aocc" ]]; then
+elif [[ $PLATFORM == "-roihu_cpu" || $PLATFORM == "-roihu_cpu_aocc" || $PLATFORM == "-mn5" ]]; then
    make -j $PARALLEL CCC=mpic++ CCFLAGS="-fpic -O2 -std=c++17 -DCLOCK_ID=CLOCK_MONOTONIC -fopenmp" LDFLAGS="-fopenmp"
 elif [[ $PLATFORM == "-roihu_gpu" ]]; then
    sed -i 's/-lnvToolsExt//' Makefile
