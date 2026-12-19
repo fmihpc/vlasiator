@@ -46,7 +46,7 @@ export OMP_NUM_THREADS=$t
 export MALLOC_CONF="abort_conf:true"
 
 # Setup DLB & Free Agent
-export FA_DIR=/home/andyoung/freeAgent
+export FA_DIR=/turso/group/spacephysics/vlasiator/freeAgent
 export DLB_HOME=$SLURM_SUBMIT_DIR/../libraries-hile_cpu
 # Load env.sh first otherwise FA_DIR and DLB_HOME is not set
 export LD_LIBRARY_PATH=$FA_DIR/runtime/lib:$DLB_HOME/lib:$LD_LIBRARY_PATH
