@@ -55,10 +55,10 @@ export MALLOC_CONF="abort_conf:true"
 export FA_DIR=/turso/group/spacephysics/vlasiator/freeAgent
 export DLB_HOME=$SLURM_SUBMIT_DIR/../libraries-hile_cpu
 # Load env.sh first otherwise FA_DIR and DLB_HOME is not set
-export LD_LIBRARY_PATH=$FA_DIR/runtime/lib:$DLB_HOME/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$FA_DIR/runtime/lib:$FA_DIR/lib:$LD_LIBRARY_PATH
 
 # Pass to the application in the srun !the order matters!
-export FA_PRELOAD=$DLB_HOME/lib/libdlb_mpi.so:$FA_DIR/runtime/lib/libgomp.so
+export FA_PRELOAD=$FA_DIR/lib/libdlb_mpi.so:$FA_DIR/runtime/lib/libomp.so
 
 export OMP_PLACES=cores
 export OMP_PROC_BIND=close
