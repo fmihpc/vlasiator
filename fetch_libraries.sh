@@ -42,7 +42,7 @@ if [[ "z$DLB_HOME" == "z" ]]; then
    cd dlb
    git_use_commit $DLB_COMMIT
    cd ..
-   #git clone https://gitlab.pm.bsc.es/vseitz/cce_libomp_shim.git
+   git clone https://gitlab.pm.bsc.es/vseitz/cce_libomp_shim.git
 fi
 
 # Phiprof

@@ -137,6 +137,10 @@ if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" || $PLATFORM == "tur
       make -j 16
       make install
       cd ../..
+      cd cce_libomp_shim
+      make
+      make install PREFIX=$WORKSPACE/libraries${PLATFORM}
+      cd ..
    fi
 fi
 
