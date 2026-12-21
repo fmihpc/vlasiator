@@ -124,8 +124,7 @@ EOF
    git am patch
    cd ..
 fi
-if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" || $PLATFORM == "turso-amd_GNU_MPICH" ]]; then
-   if [[ "z$DLB_HOME" == "z" ]]; then
+if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" || $PLATFORM == "-turso-amd_GNU_MPICH" ]]; then
       export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
       export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
       cd dlb
@@ -141,7 +140,6 @@ if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" || $PLATFORM == "tur
       make
       make install PREFIX=$WORKSPACE/libraries${PLATFORM}
       cd ..
-   fi
 fi
 
 # Build phiprof
