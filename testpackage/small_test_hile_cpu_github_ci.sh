@@ -46,13 +46,13 @@ export OMP_NUM_THREADS=$t
 export MALLOC_CONF="abort_conf:true"
 
 # Setup DLB & Free Agent
-export FA_DIR=/turso/group/spacephysics/vlasiator/freeAgent
+export FA_DIR=/turso/group/spacephysics/vlasiator/freeAgent-2.38
 export DLB_HOME=$SLURM_SUBMIT_DIR/../libraries-hile_cpu
 # Load env.sh first otherwise FA_DIR and DLB_HOME is not set
 export LD_LIBRARY_PATH=$FA_DIR/runtime/lib:$DLB_HOME/lib:$LD_LIBRARY_PATH
 
 # Pass to the application in the srun !the order matters!
-export FA_PRELOAD=$DLB_HOME/lib/libdlb_mpi.so:$FA_DIR/runtime/lib/libcce_libomp_shim.so:$FA_DIR/runtime/lib/libomp-new.so
+export FA_PRELOAD=$DLB_HOME/lib/libdlb_mpi.so:$FA_DIR/runtime/lib/libcce_libomp_shim.so:$FA_DIR/runtime/lib/libomp.so
 
 export OMP_PLACES=cores
 export OMP_PROC_BIND=close
