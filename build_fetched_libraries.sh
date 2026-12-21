@@ -124,22 +124,22 @@ EOF
    git am patch
    cd ..
 fi
-if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" || $PLATFORM == "-turso-amd_GNU_MPICH" ]]; then
-      export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
-      export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
-      cd dlb
-      # Run inside the DLB source directory, with env.sh loaded.
-      ./bootstrap
-      mkdir -p build
-      cd build
-      CC=gcc ../configure --with-mpi --prefix=$DLB_HOME
-      make -j 16
-      make install
-      cd ../..
-      cd cce_libomp_shim
-      make
-      make install PREFIX=$WORKSPACE/libraries${PLATFORM}
-      cd ..
+if [[ $PLATFORM == "-hile_cpu" || $PLATFORM == "-lumi_2503" ]]; then
+   export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
+   export DLB_HOME=$WORKSPACE/libraries${PLATFORM}
+   cd dlb
+   # Run inside the DLB source directory, with env.sh loaded.
+   ./bootstrap
+   mkdir -p build
+   cd build
+   CC=gcc ../configure --with-mpi --prefix=$DLB_HOME
+   make -j 16
+   make install
+   cd ../..
+   cd cce_libomp_shim
+   make
+   make install PREFIX=$WORKSPACE/libraries${PLATFORM}
+   cd ..
 fi
 
 # Build phiprof
