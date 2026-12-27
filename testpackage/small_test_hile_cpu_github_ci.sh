@@ -194,8 +194,8 @@ for run in ${run_tests[*]}; do
    fi
    if [ -e ${vlsv_dir}/${comparison_phiprof[$run]} ]; then
       newPerf=$(grep "Propagate   " ${vlsv_dir}/${comparison_phiprof[$run]} | gawk '(NR==1){print $11}')
-   else
-      newPerf="NA"
+    else
+      newPerf=$(jq '.Application | with_entries(select(.key | test("^Propagate\\s*$"))) | map(.elapsedTime)[0] /1e9' "${vlsv_dir}/talp-$SLURM_JOB_ID.json")
    fi
 
    #print speedup if both refPerf and newPerf are numerical values
