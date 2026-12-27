@@ -189,7 +189,7 @@ if [[ $1 == "RUN_TP" ]]; then
       export DLB_HOME=/turso/group/spacephysics/vlasiator/dlb-hile
       export DLB_ARGS="--talp=mpi,openmp --talp-output-file=./talp-%j.json"
       export NESMIK_BACKEND="TALP"
-      export LD_PRELOAD=$LD_PRELOAD:"$DLB_HOME/lib/libdlb_mpi.so"
+      export DLB_LD_PRELOAD="$DLB_HOME/lib/libdlb_mpi.so"
     fi
 
     chmod +x $GITHUB_WORKSPACE/vlasiator

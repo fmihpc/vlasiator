@@ -25,18 +25,19 @@ HASHINATOR_COMMIT="4ec66208bb5d820e766cfa0765a903ba5de4e4ca"
 
 if [ "$1" = "--verify" ]; then
     VERIFY_HEAD_HASH=1
+    shift
 else
     VERIFY_HEAD_HASH=0
 fi
 
 git_use_commit() {
-	if [[ z$1 != "z" ]]; then
+   if [[ z$1 != "z" ]]; then
         if [[ $VERIFY_HEAD_HASH -eq 0 ]]; then
             git fetch origin "$1"
             git checkout "$1"
         else
             HEAD_HASH=$(git rev-parse HEAD)
-            if [ $HEAD_HASH != $1 ]; then
+            if [[ "$HEAD_HASH" != "$1" ]]; then
                 echo -e "WARNING!"
                 echo -e "HEAD commit at $HEAD_HASH"
                 echo -e "Suppose to be at $1"
@@ -60,7 +61,7 @@ fetch_submodule() {
 
     echo "$dir:"
 
-	if [[ ! -d "$dir" ]]; then
+	if [[ ! -d "$dir" && $VERIFY_HEAD_HASH -eq 0 ]]; then
 		git clone --depth=1 "$@"
 	fi
 
