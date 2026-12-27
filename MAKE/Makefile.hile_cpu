@@ -88,3 +88,4 @@ LIB_VLSV = -L$(LIBRARY_PREFIX)/lib -lvlsv -Wl,-rpath=$(LIBRARY_PREFIX)/lib
 
 INC_PROFILE = -isystem $(LIBRARY_PREFIX)/include -D_ROCTX -I${ROCM_PATH}/include
 LIB_PROFILE = -L$(LIBRARY_PREFIX)/lib -lphiprof -Wl,-rpath=$(LIBRARY_PREFIX)/lib
+LIB_PROFILE += -L/turso/group/spacephysics/vlasiator/nesmikprof-hile/lib -lphiprof -Wl,-rpath=/turso/group/spacephysics/vlasiator/nesmikprof-hile/lib

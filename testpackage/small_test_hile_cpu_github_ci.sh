@@ -46,8 +46,8 @@ export OMP_NUM_THREADS=$t
 export MALLOC_CONF="abort_conf:true"
 
 #command for running stuff
-run_command="srun --mpi=cray_shasta -n $tasks "
-small_run_command="srun --mpi=cray_shasta -n 1 -N 1 "
+run_command="srun --mpi=cray_shasta -n $tasks env LD_PRELOAD=$LD_PRELOAD:$DLB_LD_PRELOAD "
+small_run_command="srun --mpi=cray_shasta -n 1 -N 1 env LD_PRELOAD=$LD_PRELOAD:$DLB_LD_PRELOAD "
 run_command_tools="srun --mpi=cray_shasta -n 1 "
 
 umask 007
@@ -188,14 +188,16 @@ for run in ${run_tests[*]}; do
    echo "--------------------------------"
    } 2>&1 1>&3 3>&- | tee -a $GITHUB_WORKSPACE/stderr.txt;} 3>&1 1>&2 | tee -a $GITHUB_WORKSPACE/stdout.txt
    if [ -e  ${reference_result_dir}/${comparison_phiprof[$run]} ]; then
-      refPerf=$(grep "Propagate   " ${reference_result_dir}/${comparison_phiprof[$run]} | gawk '(NR==1){print $11}')
+     refPerf=$(grep "Propagate   " ${reference_result_dir}/${comparison_phiprof[$run]} | gawk '(NR==1){print $11}')
    else
-      refPerf="NA"
+     refPerf="NA"
    fi
    if [ -e ${vlsv_dir}/${comparison_phiprof[$run]} ]; then
-      newPerf=$(grep "Propagate   " ${vlsv_dir}/${comparison_phiprof[$run]} | gawk '(NR==1){print $11}')
+     newPerf=$(grep "Propagate   " ${vlsv_dir}/${comparison_phiprof[$run]} | gawk '(NR==1){print $11}')
+   elif [ -e "${vlsv_dir}/${comparison_phiprof[$run]}" ]; then
+     newPerf=$(jq -r '.Application | with_entries(select(.key | test("^Propagate\\s*$"))) | map(.elapsedTime)[0] /1e9' "${vlsv_dir}/talp-$SLURM_JOB_ID.json")
    else
-      newPerf="NA"
+     newPerf="NA"
    fi
 
    #print speedup if both refPerf and newPerf are numerical values

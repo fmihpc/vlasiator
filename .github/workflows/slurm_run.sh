@@ -165,7 +165,11 @@ fi
 #|         COMPILE TP           |
 #0++++++++++++++++++++++++++++++0
 if [[ $1 == "COMPILE_TP" ]]; then
-  srun ${qos[$VLASIATOR_ARCH]} ${constraint[$VLASIATOR_ARCH]} --job-name CI_TP_COMPILE --interactive ${mem_flags[$VLASIATOR_ARCH]} ${core_flags[$VLASIATOR_ARCH]} -t 0:30:0 bash -lc "$modules ; ${compile_flags_tp[$VLASIATOR_ARCH]} $COMPILE_STRING testpackage ; RC=\$?; sleep 10s; exit \$RC"
+  if [[ $VLASIATOR_ARCH == "hile_cpu" ]]; then
+    srun ${qos[$VLASIATOR_ARCH]} ${constraint[$VLASIATOR_ARCH]} --job-name CI_TP_COMPILE --interactive ${mem_flags[$VLASIATOR_ARCH]} ${core_flags[$VLASIATOR_ARCH]} -t 0:30:0 bash -lc "$modules ; ${compile_flags_tp[$VLASIATOR_ARCH]} $COMPILE_STRING testpackage vlasiator-nesmik ; RC=\$?; mv vlasiator-nesmik vlasiator ; sleep 10s; exit \$RC"
+  else
+    srun ${qos[$VLASIATOR_ARCH]} ${constraint[$VLASIATOR_ARCH]} --job-name CI_TP_COMPILE --interactive ${mem_flags[$VLASIATOR_ARCH]} ${core_flags[$VLASIATOR_ARCH]} -t 0:30:0 bash -lc "$modules ; ${compile_flags_tp[$VLASIATOR_ARCH]} $COMPILE_STRING testpackage ; RC=\$?; sleep 10s; exit \$RC"
+  fi
   exit $?
 fi
 
@@ -178,6 +182,14 @@ if [[ $1 == "RUN_TP" ]]; then
     #Platform specific expections can be added here
     if [[ "$VLASIATOR_ARCH" == "turso-amd_GNU_MPICH" || "$VLASIATOR_ARCH" == "turso-v100_GNU_MPICH" ]]; then
       export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$GITHUB_WORKSPACE/libraries-$VLASIATOR_ARCH/lib
+    fi
+
+    # DLB setup
+    if [[ "$VLASIATOR_ARCH" == "hile_cpu" ]]; then
+      export DLB_HOME=/turso/group/spacephysics/vlasiator/dlb-hile
+      export DLB_ARGS="--talp=mpi,openmp --talp-output-file=./talp-%j.json"
+      export NESMIK_BACKEND="TALP"
+      export DLB_LD_PRELOAD="$DLB_HOME/lib/libdlb_mpi.so"
     fi
 
     chmod +x $GITHUB_WORKSPACE/vlasiator
