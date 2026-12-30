@@ -97,6 +97,7 @@ hostname
 source test_definitions_small.sh
 wait
 
+ldd $bin
 
 if [ $create_verification_files == 1 ]; then
    echo "ERROR: creating reference data with the CI script is not supported."
