@@ -1,0 +1,90 @@
+# -*- mode: makefile -*-
+# Makefile for the general purpose partition (GPP, Intel Sapphire Rapids) of the
+# MareNostrum5 supercomputer at BSC, using the LLVM/Clang toolchain.
+# Modelled after Makefile.lumi_2503.
+
+# Modules (see modules/mn5.sh, which also points the Open MPI wrappers at clang):
+# source modules/mn5.sh
+#   module load openmpi/4.1.5-gcc ; module load llvm/20
+#   export OMPI_CC=clang ; export OMPI_CXX=clang++
+
+# Build libraries with ./fetch_and_build_libraries.sh mn5
+
+#======== Vectorization ==========
+#Set vector backend type for vlasov solvers, sets precision and length.
+#Options:
+# AVX:	    VEC4D_AGNER, VEC4F_AGNER, VEC8F_AGNER
+# AVX512:   VEC8D_AGNER, VEC16F_AGNER
+# Fallback: VEC_FALLBACK_GENERIC
+
+ifeq ($(DISTRIBUTION_FP_PRECISION),SPF)
+#Single-precision
+	VECTORCLASS = VEC16F_AGNER
+else
+#Double-precision
+	VECTORCLASS = VEC8D_AGNER
+endif
+
+#======== Library directory ===========
+LIBRARY_PREFIX = $(CURDIR)/libraries-mn5
+
+CMP = mpicxx
+LNK = mpicxx
+
+#======= Compiler and compilation flags =========
+# NOTES on compiler flags:
+# CXXFLAGS is for compiler flags, they are always used
+# MATHFLAGS are for special math etc. flags, these are only applied on solver functions
+# LDFLAGS flags for linker
+# Important note: Do not edit COMPFLAGS in this file!
+
+CXXFLAGS += -g -O3 -fopenmp -funroll-loops -std=c++20 -W -Wall -Wno-unused -march=sapphirerapids
+testpackage: CXXFLAGS = -g -O2 -fopenmp -funroll-loops -std=c++20 -mno-fma -mno-avx2 -mno-avx
+
+MATHFLAGS = -ffast-math -fno-finite-math-only
+testpackage: MATHFLAGS = -fno-unsafe-math-optimizations
+
+LDFLAGS = -lrt -fopenmp -L$(LIBRARY_PREFIX)/lib  -Wl,-rpath=$(LIBRARY_PREFIX)/lib
+LIB_MPI = -fopenmp
+
+#-DMPICH_IGNORE_CXX_SEEK: Ignores some multiple definition
+#                         errors that come up when using mpi.h in c++
+CXXFLAGS += -DMPICH_IGNORE_CXX_SEEK
+testpackage: CXXFLAGS += -DMPICH_IGNORE_CXX_SEEK
+
+#Asterix methods (-DASTERIX_ZFP -DASTERIX_OCTREE -DASTERIX_MLP)
+CXXFLAGS += -DASTERIX_ZFP -DASTERIX_OCTREE
+
+#======== PAPI ==========
+#Add PAPI_MEM define to use papi to report memory consumption?
+CXXFLAGS +=  -DPAPI_MEM
+testpackage: CXXFLAGS +=  -DPAPI_MEM
+
+#======== Allocator =========
+#Use jemalloc instead of system malloc to reduce memory fragmentation? https://github.com/jemalloc/jemalloc
+#Configure jemalloc with  --with-jemalloc-prefix=je_ when installing it
+CXXFLAGS += -DUSE_JEMALLOC -DJEMALLOC_NO_DEMANGLE
+testpackage: CXXFLAGS += -DUSE_JEMALLOC -DJEMALLOC_NO_DEMANGLE
+
+#======== Libraries ===========
+
+# PAPI is built by build_fetched_libraries.sh into $(LIBRARY_PREFIX)
+INC_PAPI = -isystem$(LIBRARY_PREFIX)/include
+LIB_PAPI = -lpapi
+
+#======== Compiled libraries ========
+INC_ZOLTAN = -isystem$(LIBRARY_PREFIX)/include
+LIB_ZOLTAN = -lzoltan
+
+INC_JEMALLOC = -isystem$(LIBRARY_PREFIX)/include
+LIB_JEMALLOC = -ljemalloc
+
+INC_VLSV = -I$(LIBRARY_PREFIX)/include
+LIB_VLSV = -lvlsv
+
+INC_PROFILE = -I$(LIBRARY_PREFIX)/include
+LIB_PROFILE = -L$(LIBRARY_PREFIX)/lib -lphiprof -Wl,-rpath=$(LIBRARY_PREFIX)/lib
+
+#ASTERIX
+LIB_ZFP = -lzfp
+LIB_OCTREE_COMPRESSOR = -L$(LIBRARY_PREFIX)/lib64  -Wl,-rpath=$(LIBRARY_PREFIX)/lib64  -ltoctree_compressor

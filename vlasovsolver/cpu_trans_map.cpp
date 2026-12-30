@@ -38,6 +38,7 @@
 #include "cpu_1d_pqm.hpp"
 #include "cpu_trans_map.hpp"
 #include "cpu_trans_pencils.hpp" // for do_translate_cell
+#include "taskloop_config.hpp"
 
 using namespace std;
 using namespace spatial_cell;
@@ -415,13 +416,14 @@ bool trans_map_1d(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpi
 
    #pragma omp parallel
    {
+   #pragma omp single
+   {
       std::vector<Realf> targetBlockData(3 * localPropagatedCells.size() * WID3);
       std::vector<bool> targetsValid(localPropagatedCells.size());
       std::vector<vmesh::LocalID> allCellsBlockLocalID(allCells.size());
 
-
-
-      #pragma omp for schedule(guided)
+      const int num_tasks = getTaskloopNumTasks();
+      #pragma omp taskloop num_tasks(num_tasks)
       for(uint blocki = 0; blocki < unionOfBlocks.size(); blocki++){
          vmesh::GlobalID blockGID = unionOfBlocks[blocki];
          phiprof::Timer mappingTimer {mapping_id};
@@ -590,9 +592,9 @@ bool trans_map_1d(const dccrg::Dccrg<SpatialCell,dccrg::Cartesian_Geometry>& mpi
          }
          storeTimer.stop();
 
-
       } //loop over set of blocks on process
-   }
+   } // omp single
+   } // omp parallel
 
 
    return true;

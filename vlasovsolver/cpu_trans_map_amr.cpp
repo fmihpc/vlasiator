@@ -6,6 +6,8 @@
 #include "../memoryallocation.h"
 #include "cpu_trans_map_amr.hpp"
 #include "cpu_trans_pencils.hpp"
+#include "taskloop_config.hpp"
+#include <omp.h>
 
 using namespace std;
 using namespace spatial_cell;
@@ -339,6 +341,8 @@ bool trans_map_1d_amr(const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartes
 
    #pragma omp parallel
    {
+   #pragma omp single
+   {
       phiprof::Timer mappingTimer {mappingTimerId}; // mapping (top-level)
 
       // Vector of pointers to cell block data, used for both reading and writing
@@ -349,7 +353,8 @@ bool trans_map_1d_amr(const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartes
       // Loop over velocity space blocks (threaded).
       // Get global id of the velocity block
       // Load data for pencils.
-      #pragma omp for schedule(dynamic,1) collapse(2)
+      const int num_tasks = getTaskloopNumTasks();
+      #pragma omp taskloop collapse(2) num_tasks(num_tasks)
       for(uint blocki = 0; blocki < blocksSize; blocki++) {
          for (uint nBin = 0; nBin < binsSize; ++nBin) {
             // For each block + bin we copy first copy each pencil's data into a buffer, clear the target blocks, and then sum the translated pencils in
@@ -437,7 +442,8 @@ bool trans_map_1d_amr(const dccrg::Dccrg<spatial_cell::SpatialCell,dccrg::Cartes
          } // Loop over bins
       } // Loop over blocks
 
-   } // closes pragma omp parallel
+   } // omp single
+   } // omp parallel
 
    return true;
 }

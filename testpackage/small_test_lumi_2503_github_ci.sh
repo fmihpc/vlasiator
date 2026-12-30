@@ -45,9 +45,36 @@ tasks=$(echo $total_units $t  | gawk '{print $1/$2}')
 tasks_per_node=$(echo $units_per_node $t  | gawk '{print $1/$2}')
 export OMP_NUM_THREADS=$t
 
+# Setup DLB & Free Agent
+export FA_DIR=/scratch/project_462001504/AndrewY/freeAgent
+export LIBRARIES_HOME=$SLURM_SUBMIT_DIR/../libraries-lumi_2503
+export DLB_HOME=$LIBRARIES_HOME
+# Load env.sh first otherwise FA_DIR and DLB_HOME is not set
+export LD_LIBRARY_PATH=$FA_DIR/runtime/lib:$DLB_HOME/lib:$LD_LIBRARY_PATH
+
+# Pass to the application in the srun !the order matters!
+export FA_PRELOAD=$DLB_HOME/lib/libdlb_mpi.so:$LIBRARIES_HOME/lib/libcce_libomp_shim.so:$FA_DIR/runtime/lib/libomp.so
+
+export OMP_PLACES=cores
+export OMP_PROC_BIND=close
+
+# Free agents
+export OMP_THREAD_LIMIT=64                  # one socket in lumi-c
+export OMP_THREADS_RESERVE="structured(4)"  # Put here the same numbera as as OMP_NUM_THREADS
+export KMP_FREE_AGENT_ALL_TASKS=1
+export KMP_AFFINITY=machine-cgroup # or maybe machine, depends a bit
+
+# Vlasiator
+export VLASIATOR_NUM_TASKS=224 # provided a good granularit in MN5
+export VLASIATOR_DLB_BARRIER=1
+
+# DLB flags
+export DLB_ARGS="--lewi --ompt --ompt-thread-manager=free-agents-rt --lewi-affinity=nearby-only --barrier --lewi-barrier --lewi-ompt=lend"
+#export OMP_WAIT_POLICY="passive"
+
 #command for running stuff
 #run_command="mpirun -n $tasks -N $nodes "
-run_command="srun "
+run_command="srun --cpus-per-task=$OMP_NUM_THREADS --cpu-bind=cores env LD_PRELOAD=$LD_PRELOAD:$FA_PRELOAD "
 small_run_command="srun -n 1 "
 run_command_tools="srun -n 1"
 

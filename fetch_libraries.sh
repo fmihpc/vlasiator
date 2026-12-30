@@ -21,12 +21,13 @@ TRILINOS_BRANCH="zoltanLBSafeAllreduce-issue15235"
 
 ZFP_COMMIT="f2046180a8fea296646236d7d612d89b52841d46"
 TUCKER_OCTREE_COMMIT="3bc42470a5b486d947005bebf03d8846a4af9aa4"
+DLB_COMMIT="8b61382695005771aee8f7e37c59c80fe2f49624"
 
 git_use_commit() {
-	if [[ z$1 != "z" ]]; then
-		git fetch origin "$1"
-		git checkout "$1"
-	fi
+   if [[ z$1 != "z" ]]; then
+      git fetch origin "$1"
+      git checkout "$1"
+   fi
 }
 
 # Header-only / source dependencies that used to be git submodules
@@ -34,6 +35,15 @@ bash "$(dirname "$0")/fetch_submodules.sh"
 
 mkdir -p library-build
 cd library-build
+
+# modifiedd LLVM runtime (from BSC)
+if [[ "z$DLB_HOME" == "z" ]]; then
+   git clone --depth=1 https://gitlab.pm.bsc.es/dlb/dlb.git
+   cd dlb
+   git_use_commit $DLB_COMMIT
+   cd ..
+   git clone https://gitlab.pm.bsc.es/vseitz/cce_libomp_shim.git
+fi
 
 # Phiprof
 echo "################# Fetching phiprof ######################"
